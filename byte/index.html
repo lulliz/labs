@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>BYTE</title><script src="./coi-serviceworker.js"></script><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none"><symbol id="icon-arrow-left" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 12l14 0" />
+  <path d="M5 12l6 6" />
+  <path d="M5 12l6 -6" />
+</symbol><symbol id="icon-plus" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M12 5l0 14" />
+  <path d="M5 12l14 0" />
+</symbol><symbol id="icon-folder" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" />
+</symbol><symbol id="icon-palette" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25" />
+  <path d="M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+  <path d="M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+  <path d="M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+</symbol><symbol id="icon-code" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M7 8l-4 4l4 4" />
+  <path d="M17 8l4 4l-4 4" />
+  <path d="M14 4l-4 16" />
+</symbol><symbol id="icon-adjustments" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M4 10a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+  <path d="M6 4v4" />
+  <path d="M6 12v8" />
+  <path d="M10 16a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+  <path d="M12 4v10" />
+  <path d="M12 18v2" />
+  <path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+  <path d="M18 4v1" />
+  <path d="M18 9v11" />
+</symbol><symbol id="icon-folder-open" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2" />
+</symbol><symbol id="icon-download" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" />
+  <path d="M7 11l5 5l5 -5" />
+  <path d="M12 4l0 12" />
+</symbol><symbol id="icon-layout-bottombar" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12" />
+  <path d="M4 15l16 0" />
+</symbol><symbol id="icon-layout-sidebar-right" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12" />
+  <path d="M15 4l0 16" />
+</symbol><symbol id="icon-file-code" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+  <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" />
+  <path d="M10 13l-1 2l1 2" />
+  <path d="M14 13l1 2l-1 2" />
+</symbol><symbol id="icon-player-play" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M7 4v16l13 -8l-13 -8" />
+</symbol><symbol id="icon-player-stop" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 7a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -10" />
+</symbol><symbol id="icon-settings" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" />
+  <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+</symbol><symbol id="icon-pencil" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+  <path d="M13.5 6.5l4 4" />
+</symbol><symbol id="icon-refresh" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
+  <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
+</symbol><symbol id="icon-copy" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" />
+  <path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" />
+</symbol><symbol id="icon-check" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M5 12l5 5l10 -10" />
+</symbol><symbol id="icon-terminal-2" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M8 9l3 3l-3 3" />
+  <path d="M13 15l3 0" />
+  <path d="M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -12" />
+</symbol><symbol id="icon-x" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M18 6l-12 12" />
+  <path d="M6 6l12 12" />
+</symbol><symbol id="icon-chevron-right" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M9 6l6 6l-6 6" />
+</symbol><symbol id="icon-trash" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M4 7l16 0" />
+  <path d="M10 11l0 6" />
+  <path d="M14 11l0 6" />
+  <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" />
+  <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" />
+</symbol><symbol id="icon-snowflake" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M10 4l2 1l2 -1" />
+  <path d="M12 2v6.5l3 1.72" />
+  <path d="M17.928 6.268l.134 2.232l1.866 1.232" />
+  <path d="M20.66 7l-5.629 3.25l.01 3.458" />
+  <path d="M19.928 14.268l-1.866 1.232l-.134 2.232" />
+  <path d="M20.66 17l-5.629 -3.25l-2.99 1.738" />
+  <path d="M14 20l-2 -1l-2 1" />
+  <path d="M12 22v-6.5l-3 -1.72" />
+  <path d="M6.072 17.732l-.134 -2.232l-1.866 -1.232" />
+  <path d="M3.34 17l5.629 -3.25l-.01 -3.458" />
+  <path d="M4.072 9.732l1.866 -1.232l.134 -2.232" />
+  <path d="M3.34 7l5.629 3.25l2.99 -1.738" />
+</symbol><symbol id="icon-align-left-2" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M4 4v16" />
+  <path d="M8 6h12" />
+  <path d="M8 12h6" />
+  <path d="M8 18h10" />
+</symbol><symbol id="icon-loader-2" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M12 3a9 9 0 1 0 9 9" />
+</symbol><symbol id="icon-alert-circle" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+  <path d="M12 8v4" />
+  <path d="M12 16h.01" />
+</symbol><symbol id="icon-calendar" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" />
+  <path d="M16 3v4" />
+  <path d="M8 3v4" />
+  <path d="M4 11h16" />
+</symbol></svg>
+<header class="topbar">
+  <div class="brand"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="currentColor"><rect x="4" y="15" width="9" height="9" rx="2"/><rect x="15" y="4" width="7" height="7" rx="1.6"/><rect x="6" y="28" width="6" height="6" rx="1.4"/><path fill-rule="evenodd" d="M20 16h21c8.4 0 13.5 4.9 13.5 12 0 4-2.2 7.2-5.2 8.9C54 38.7 57 42.4 57 48c0 7.4-5.6 12-14.7 12H18V35h-4v-7h6V16Zm9 8v9h10.3c3.2 0 5.1-1.6 5.1-4.5S42.5 24 39.3 24H29Zm0 17v11h11.7c3.8 0 5.9-2 5.9-5.5S44.5 41 40.7 41H29Z"/></g></svg><span>BYTE</span></div>
+  <div id="editorHeader" class="project-header" hidden>
+    <button id="backToProjects" class="back-to-projects" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg><span data-i18n="backToProjects">К проектам</span></button>
+    <h1 id="currentProjectName" class="current-project"></h1>
+  </div>
+  <svg class="glacier-flakes" viewBox="0 0 132 48" aria-hidden="true" focusable="false">
+    <use href="#icon-snowflake" x="5" y="24" width="12" height="12" opacity=".32"></use>
+    <use href="#icon-snowflake" x="28" y="8" width="17" height="17" opacity=".48"></use>
+    <use href="#icon-snowflake" x="59" y="21" width="24" height="24" opacity=".55"></use>
+    <use href="#icon-snowflake" x="94" y="5" width="20" height="20" opacity=".72"></use>
+    <use href="#icon-snowflake" x="117" y="28" width="11" height="11" opacity=".42"></use>
+  </svg>
+</header>
+<div id="notice" class="notice" hidden role="alert"><span id="noticeText"></span><button id="retry" hidden data-i18n="retry">Повторить</button><button id="noticeClose" class="icon-button" data-title="close" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg></button></div>
+<main id="dashboard" class="dashboard" hidden>
+  <header class="dashboard-header">
+    <div>
+      <h1 id="dashboardTitle" data-i18n="projects" tabindex="-1">Проекты</h1>
+      <p data-i18n="projectsLocal">Код и входные данные хранятся в этом браузере.</p>
+    </div>
+    <button id="newProject" class="dashboard-primary" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg><span data-i18n="newProject">Новый проект</span></button>
+  </header>
+  <section class="dashboard-activity" aria-labelledby="activityTitle">
+    <div class="activity-title"><h2 id="activityTitle" data-i18n="monthlyActivity">За месяц</h2><span id="activityMonth"></span></div>
+    <dl class="activity-metrics">
+      <div><dt><svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg><span data-i18n="programRuns">Запусков кода</span></dt><dd id="metricRuns">0</dd></div>
+      <div><dt><svg class="icon" aria-hidden="true"><use href="#icon-terminal-2"></use></svg><span data-i18n="testRuns">Тестов с вводом</span></dt><dd id="metricTests">0</dd></div>
+      <div><dt><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg><span data-i18n="practiceDays">Дней практики</span></dt><dd id="metricDays">0</dd></div>
+    </dl>
+    <div class="practice-periods">
+      <section class="practice-period" aria-labelledby="practiceWeekTitle">
+        <div class="practice-period-head"><h3 id="practiceWeekTitle" data-i18n="practiceWeek">За 7 дней</h3><span id="practiceDays" class="practice-dots" aria-hidden="true"></span></div>
+        <p><span id="practiceProgress"></span><span class="practice-separator" aria-hidden="true">·</span><span id="weekCharacters"></span></p>
+      </section>
+      <section class="practice-period" aria-labelledby="practiceMonthTitle">
+        <div class="practice-period-head"><h3 id="practiceMonthTitle" data-i18n="practiceMonth">За 30 дней</h3><span id="monthDots" class="practice-dots" aria-hidden="true"></span></div>
+        <p><span id="monthProgress"></span><span class="practice-separator" aria-hidden="true">·</span><span id="monthCharacters"></span></p>
+      </section>
+    </div>
+    <p class="activity-secondary"><span data-i18n="linesAdded">Строк добавлено</span> <span id="metricLines">0</span></p>
+  </section>
+  <section class="dashboard-projects" aria-labelledby="projectListTitle">
+    <h2 id="projectListTitle" data-i18n="projectList">Мои проекты</h2>
+    <ul id="projectList" class="project-list"></ul>
+    <div id="projectEmpty" class="project-empty" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg>
+      <div><strong data-i18n="emptyProjects">Проектов пока нет</strong><p data-i18n="emptyProjectsHelp">Создай проект, чтобы открыть свой первый main.py.</p></div>
+    </div>
+  </section>
+</main>
+<div id="workbench" class="workbench" hidden>
+  <div class="tool-rail" role="group" data-label="workspaceTools" aria-label="Действия редактора">
+    <div class="quick-files" hidden><button id="quickOpen" class="icon-button" data-title="openFile" aria-label="Открыть файл"><svg class="icon" aria-hidden="true"><use href="#icon-folder-open"></use></svg></button><button id="quickSave" class="icon-button" data-title="download" aria-label="Скачать файл"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg></button></div><div class="top-controls"><button id="toggleLayout" class="icon-button" data-title="dockBottom" aria-label="Переместить консоль вниз" aria-controls="console"><svg class="icon" aria-hidden="true"><use href="#icon-layout-bottombar"></use></svg></button><button id="settingsButton" class="icon-button" aria-expanded="false" aria-controls="settingsPanel" aria-label="Настройки" data-title="settings" title="Настройки"><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg></button></div>
+  </div>
+<main id="workspace" class="workspace right">
+  <section class="editor-pane" aria-label="Python editor"><div class="pane-bar"><div class="tab active-tab"><svg class="icon" aria-hidden="true"><use href="#icon-file-code"></use></svg> main.py </div><div class="editor-actions"><button id="formatCode" class="icon-button" type="button" data-title="formatCode" aria-label="Форматировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-align-left-2"></use></svg></button><button id="copyCode" class="icon-button" type="button" data-title="copyCode" aria-label="Копировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg></button><button id="run" class="run" aria-keyshortcuts="Control+Enter Meta+Enter" disabled><svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg><span data-i18n="run">Запустить</span></button><button id="stop" class="stop" hidden><svg class="icon" aria-hidden="true"><use href="#icon-player-stop"></use></svg> <span data-i18n="stop">Остановить</span></button></div></div><div id="editor"></div></section>
+  <div id="splitter" class="splitter" role="separator" tabindex="0" data-label="resizeConsole" aria-label="Размер консоли" aria-controls="console" aria-orientation="vertical"></div>
+  <section id="console" class="console" data-label="console" aria-label="Консоль">
+    <div class="console-bar">
+      <div class="terminal-title"><svg class="icon" aria-hidden="true"><use href="#icon-terminal-2"></use></svg><span data-i18n="terminal">Терминал</span></div>
+      <div class="console-tools">
+        <button id="copy" class="icon-button" disabled data-title="copy" aria-label="Копировать вывод"><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg></button>
+        <button id="clear" class="icon-button" disabled data-title="clearOutput" aria-label="Очистить вывод"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button>
+      </div>
+    </div>
+    <div class="input-mode-bar">
+      <div class="segmented" role="group" data-label="inputMode" aria-label="Режим ввода">
+        <button id="interactive" class="selected" data-i18n="interactive">Интерактивно</button>
+        <button id="prepared" data-i18n="prepared">Входные данные</button>
+      </div>
+    </div>
+    <div class="console-panels">
+      <div id="preparedArea" class="prepared-area" hidden>
+        <div class="input-set-toolbar">
+          <div id="inputSetTabs" class="input-set-tabs" role="tablist" data-label="inputSets" aria-label="Тесты с входными данными">
+            <button id="input-set-1" type="button" role="tab" aria-controls="inputSetPanel" aria-selected="true">Тест 1</button>
+            <button id="input-set-2" type="button" role="tab" aria-controls="inputSetPanel" aria-selected="false" tabindex="-1">Тест 2</button>
+          </div>
+          <button id="runAll" class="run-all" type="button" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg>
+            <span data-i18n="runAll">Запустить все</span>
+            <span id="runAllCount" class="run-all-count" aria-hidden="true">2</span>
+          </button>
+        </div>
+        <div id="inputSetPanel" class="input-set-panel" role="tabpanel" aria-labelledby="input-set-1">
+          <div class="panel-heading">
+            <label for="inputData" data-i18n="inputLabel">Одна строка на ответ</label>
+            <span id="inputCount" class="input-count"></span>
+            <button id="clearInput" class="icon-button" type="button" data-title="clearInput" aria-label="Очистить входные данные"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button>
+          </div>
+          <textarea id="inputData" spellcheck="false" aria-describedby="inputHelp inputCount"></textarea>
+          <p id="inputHelp" data-i18n="inputHelp">Пустые строки тоже передаются в input().</p>
+          <button id="lastInputRow" type="button" class="last-input-row" hidden><span id="lastInputLabel"></span><code id="lastInputValue"></code></button>
+        </div>
+      </div>
+      <div class="output-panel">
+        <div class="panel-heading output-heading">
+          <span data-i18n="output">Вывод</span>
+          <span id="execution" class="execution" role="status"></span>
+        </div>
+        <div id="output" class="output" tabindex="0" data-label="output" aria-label="Вывод" aria-live="polite">
+          <div id="emptyState" class="empty-state">
+            <svg class="icon" aria-hidden="true"><use href="#icon-terminal-2"></use></svg>
+            <span id="emptyOutput" data-i18n="emptyOutput">Запустите программу, чтобы увидеть результат</span>
+          </div>
+          <div id="errorHelp" class="error-help" hidden>
+            <strong id="errorSummary"></strong>
+            <p id="errorSuggestion"></p>
+          </div>
+          <button id="errorLine" class="error-line" hidden></button>
+          <pre id="outputText"></pre>
+          <div id="batchResults" class="batch-results"></div>
+        </div>
+        <form id="inputForm" hidden>
+          <p class="input-waiting" role="status" data-i18n="waitingAnswer">Программа ждёт ответ</p>
+          <div class="input-answer">
+          <svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
+          <input id="consoleInput" autocomplete="off" spellcheck="false" data-label="consoleInput" aria-describedby="sendHint" aria-label="Ответ для Python">
+          <button type="submit"><span data-i18n="send">Отправить</span><kbd id="sendHint">Enter</kbd></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+<footer id="editorFooter" class="statusbar" hidden><div><span class="python-version">Python 3.14</span><div class="runtime-indicator"><span class="runtime-state" data-runtime="loading"><span class="status-dot" id="statusDot"></span><span id="runtimeStatus" role="status"></span></span><span class="save-state" id="saveIndicator" data-save="saved"><svg class="icon save-icon" aria-hidden="true"><use id="saveIcon" href="#icon-check"></use></svg><span id="saveStatus" role="status"></span></span></div></div><div><span id="cursor">Ln 1, Col 1</span><span>UTF-8</span></div></footer>
+<aside id="settingsPanel" class="settings" hidden aria-labelledby="settings-title">
+  <div class="settings-head">
+    <h2 id="settings-title" data-i18n="settings">Настройки</h2>
+    <button id="closeSettings" class="icon-button" data-title="close" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg></button>
+  </div>
+  <div class="settings-tabs" role="tablist" data-label="settingsCategories" aria-label="Разделы настроек">
+    <button id="settings-tab-themes" type="button" role="tab" aria-selected="true" aria-controls="settings-themes"><svg class="icon" aria-hidden="true"><use href="#icon-palette"></use></svg><span data-i18n="themes">Темы</span></button>
+    <button id="settings-tab-editor" type="button" role="tab" aria-selected="false" aria-controls="settings-editor" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#icon-code"></use></svg><span data-i18n="editor">Редактор</span></button>
+    <button id="settings-tab-terminal" type="button" role="tab" aria-selected="false" aria-controls="settings-terminal" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#icon-terminal-2"></use></svg><span data-i18n="terminal">Терминал</span></button>
+    <button id="settings-tab-general" type="button" role="tab" aria-selected="false" aria-controls="settings-general" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#icon-adjustments"></use></svg><span data-i18n="general">Общие</span></button>
+  </div>
+  <div class="settings-body">
+    <section id="settings-themes" role="tabpanel" aria-labelledby="settings-tab-themes">
+      <p class="settings-note" data-i18n="themeHelp">Одна тема для интерфейса, кода и терминала.</p>
+      <fieldset class="theme-picker">
+        <legend class="sr-only" data-i18n="themes">Темы</legend>
+          <label class="theme-choice">
+            <input type="radio" name="studio-theme" data-setting="theme" value="light">
+            <span class="theme-preview" data-theme="light" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-name" data-i18n="themeLight">Светлая</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </label>
+          <label class="theme-choice">
+            <input type="radio" name="studio-theme" data-setting="theme" value="dark">
+            <span class="theme-preview" data-theme="dark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-name" data-i18n="themeDark">Тёмная</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </label>
+          <label class="theme-choice">
+            <input type="radio" name="studio-theme" data-setting="theme" value="midnight">
+            <span class="theme-preview" data-theme="midnight" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-name" data-i18n="themeMidnight">Полночь</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </label>
+          <label class="theme-choice">
+            <input type="radio" name="studio-theme" data-setting="theme" value="forest">
+            <span class="theme-preview" data-theme="forest" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-name" data-i18n="themeForest">Лес</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </label>
+          <label class="theme-choice">
+            <input type="radio" name="studio-theme" data-setting="theme" value="orchid">
+            <span class="theme-preview" data-theme="orchid" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-name" data-i18n="themeOrchid">Орхидея</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </label>
+          <label class="theme-choice">
+            <input type="radio" name="studio-theme" data-setting="theme" value="sand">
+            <span class="theme-preview" data-theme="sand" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-name" data-i18n="themeSand">Песок</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </label>
+          <label class="theme-choice">
+            <input type="radio" name="studio-theme" data-setting="theme" value="glacier">
+            <span class="theme-preview" data-theme="glacier" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-name" data-i18n="themeGlacier">Ледник</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </label>
+          <label class="theme-choice">
+            <input type="radio" name="studio-theme" data-setting="theme" value="system">
+            <span class="theme-preview" data-theme="system" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-name" data-i18n="system">Системная</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </label>
+      </fieldset>
+    </section>
+    <section id="settings-editor" role="tabpanel" aria-labelledby="settings-tab-editor" hidden>
+      <div class="settings-rows">
+        <label><span data-i18n="fontSize">Размер шрифта</span><span class="number-control"><input type="number" min="12" max="28" data-setting="fontSize"> px</span></label>
+        <label><span data-i18n="lineHeight">Межстрочный интервал</span><select data-setting="lineHeight"><option>1.4</option><option>1.55</option><option>1.7</option></select></label>
+        <label class="check"><span data-i18n="lineNumbers">Номера строк</span><input type="checkbox" data-setting="lineNumbers"></label>
+        <label class="check"><span data-i18n="activeLine">Активная строка</span><input type="checkbox" data-setting="activeLine"></label>
+        <label class="check"><span data-i18n="closeBrackets">Автозакрытие скобок</span><input type="checkbox" data-setting="closeBrackets"></label>
+        <label class="check"><span data-i18n="autoIndent">Автоматические отступы</span><input type="checkbox" data-setting="autoIndent"></label>
+        <label class="check"><span data-i18n="wrap">Перенос строк</span><input type="checkbox" data-setting="wrap"></label>
+        <label class="check"><span data-i18n="whitespace">Показывать пробелы</span><input type="checkbox" data-setting="whitespace"></label>
+        <label class="check"><span data-i18n="completion">Автодополнение</span><input type="checkbox" data-setting="completion"></label>
+      </div>
+    </section>
+    <section id="settings-terminal" role="tabpanel" aria-labelledby="settings-tab-terminal" hidden>
+      <div class="settings-rows">
+        <label><span data-i18n="position">Положение консоли</span><select data-setting="position"><option value="bottom" data-i18n="bottom">Снизу</option><option value="right" data-i18n="right">Справа</option></select></label>
+        <label><span data-i18n="consoleFont">Размер шрифта консоли</span><span class="number-control"><input type="number" min="12" max="24" data-setting="consoleFont"> px</span></label>
+        <label class="check"><span data-i18n="hints">Объяснения ошибок</span><input type="checkbox" data-setting="hints"></label>
+      </div>
+    </section>
+    <section id="settings-general" role="tabpanel" aria-labelledby="settings-tab-general" hidden>
+      <div class="settings-rows">
+        <label><span data-i18n="language">Язык</span><select data-setting="language"><option value="ru">Русский</option><option value="en">English</option></select></label>
+      </div>
+      <div class="settings-actions">
+        <button id="restart" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-refresh"></use></svg><span data-i18n="restart">Перезапустить Python</span></button>
+        <button id="newFile" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg><span data-i18n="newFile">Очистить код</span></button>
+      </div>
+      <button id="resetSettings" class="reset" data-i18n="reset">Восстановить настройки</button>
+    </section>
+  </div>
+</aside>
+<dialog id="projectDialog" class="project-dialog" aria-labelledby="projectDialogTitle">
+  <form method="dialog" id="projectForm">
+    <h2 id="projectDialogTitle" data-i18n="newProject">Новый проект</h2>
+    <label for="projectName" data-i18n="projectName">Название проекта</label>
+    <input id="projectName" maxlength="48" required autocomplete="off" autofocus>
+    <div class="project-dialog-actions">
+      <button id="cancelProject" type="button" data-i18n="cancelProject">Отмена</button>
+      <button id="createProject" class="dashboard-primary" type="submit" data-i18n="createProject">Создать</button>
+    </div>
+  </form>
+</dialog>
+<template id="projectRowTemplate">
+  <li class="project-card">
+    <div class="project-card-top">
+      <span class="project-icon"><svg class="icon" aria-hidden="true"><use href="#icon-file-code"></use></svg></span>
+      <div class="project-actions">
+        <button class="icon-button project-rename" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-pencil"></use></svg></button>
+        <button class="icon-button project-delete" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button>
+      </div>
+    </div>
+    <button class="project-open" type="button">
+      <strong class="project-name"></strong>
+      <span class="project-card-footer">
+        <time class="project-date"></time>
+        <span class="project-open-label"><span data-i18n="openProject">Открыть</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg></span>
+      </span>
+    </button>
+  </li>
+</template>
+<template id="batchResultTemplate">
+  <section class="batch-result">
+    <header class="batch-result-header">
+      <h3 class="batch-title"></h3>
+      <span class="batch-result-status">
+        <svg class="icon" aria-hidden="true" hidden><use></use></svg>
+        <span class="batch-result-label"></span>
+      </span>
+    </header>
+    <div class="batch-error" hidden>
+      <strong class="batch-error-summary"></strong>
+      <p class="batch-error-suggestion" hidden></p>
+    </div>
+    <button class="batch-error-line error-line" type="button" hidden></button>
+    <p class="batch-result-empty" data-i18n="noOutput" hidden></p>
+    <pre></pre>
+  </section>
+</template>
+<div id="toolbarTooltip" class="toolbar-tooltip" aria-hidden="true" hidden></div>
+<div id="actionStatus" class="sr-only" role="status"></div>
+<input id="fileInput" type="file" accept=".py,text/x-python" hidden>
+<script type="module" src="./app.js"></script>
+</body></html>

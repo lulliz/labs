@@ -1,0 +1,127 @@
+import { loadPyodide } from './pyodide/pyodide.mjs';
+let decoder = new TextDecoder();
+let pyodide, runId, inputControl, inputBytes, interrupt, output = '', outputCount = 0, lines = 0, limited = false, requestId = 0, inputMode, prepared, inputIndex, reportedInputIndex, lastInputReport;
+const send = (type, data = {}) => postMessage({type, runId, ...data});
+function flush() { if (output) { send('stdout', {text: output}); output = ''; } }
+function write(buffer) {
+  const text = decoder.decode(buffer, {stream:true});
+  if (!limited) {
+    for (const char of text) {
+      if (outputCount >= 100000 || lines >= 3000) { limited = true; flush(); send('output_limit'); break; }
+      output += char; outputCount++; if (char === '\n') lines++;
+    }
+    if (output.length >= 512 || text.includes('\n')) flush();
+  }
+  return buffer.length;
+}
+function reportPreparedInput(force = false) {
+  const now = performance.now();
+  if (reportedInputIndex === inputIndex || (!force && now - lastInputReport < 50)) return;
+  reportedInputIndex = inputIndex;
+  lastInputReport = now;
+  send('prepared_read', {line: inputIndex});
+}
+
+function stdin() {
+  flush();
+  if (inputMode === 'prepared') {
+    if (inputIndex >= prepared.length) return null;
+    const line = prepared[inputIndex++];
+    reportPreparedInput();
+    return line + '\n';
+  }
+  Atomics.store(inputControl, 0, 0);
+  const current = ++requestId;
+  send('stdin_request', {requestId: current});
+  Atomics.wait(inputControl, 0, 0);
+  if (Atomics.load(inputControl, 0) === 2) { pyodide.checkInterrupt(); return null; }
+  const length = Atomics.load(inputControl, 1);
+  return new TextDecoder().decode(inputBytes.slice(0, length)) + '\n';
+}
+self.reportPythonError = (kind, message, traceback, line, column, endLine, endColumn, indexLength) => {
+  flush();
+  send('python_error', {kind, message, line, column, endLine, endColumn, indexLength, traceback});
+};
+self.onmessage = async ({data}) => {
+  if (data.type === 'init') {
+    try {
+      send('initializing');
+      pyodide = await loadPyodide({indexURL: new URL('./pyodide/', self.location.href).href});
+      pyodide.FS.mkdirTree('/workspace'); pyodide.FS.chdir('/workspace');
+      send('ready');
+    } catch (error) { send('runtime_error', {message: String(error)}); }
+  }
+  if (data.type === 'run' && pyodide) {
+    runId = data.runId; inputMode = data.mode; prepared = data.input.split(/\r\n|\n|\r/); inputIndex = 0; reportedInputIndex = 0; lastInputReport = -Infinity;
+    inputControl = new Int32Array(data.inputBuffer, 0, 2); inputBytes = new Uint8Array(data.inputBuffer, 8); interrupt = new Uint8Array(data.interruptBuffer);
+    decoder = new TextDecoder(); output = ''; outputCount = 0; lines = 0; limited = false; requestId = 0;
+    pyodide.setInterruptBuffer(interrupt); pyodide.setStdout({write}); pyodide.setStderr({write}); pyodide.setStdin({stdin, isatty: true});
+    pyodide.FS.writeFile('/workspace/main.py', data.code, {encoding:'utf8'});
+    pyodide.globals.set('_studio_code', data.code);
+    try {
+      pyodide.runPython(String.raw`
+import traceback as _studio_traceback
+import ast as _studio_ast
+import js as _studio_js
+
+def _studio_report_error(error):
+    tb = error.__traceback__
+    if tb is not None:
+        tb = tb.tb_next
+    original = ''.join(_studio_traceback.format_exception(type(error), error, tb))
+    filename = '/workspace/main.py'
+    line = column = end_line = end_column = 0
+    index_length = -1
+    if isinstance(error, SyntaxError) and error.filename == filename:
+        line, column = error.lineno or 0, error.offset or 0
+        end_line, end_column = error.end_lineno or 0, error.end_offset or 0
+    else:
+        source = _studio_code.split('\n')
+        # Frame columns are UTF-8 byte offsets. Convert them to 1-based character columns.
+        def character_column(line_no, byte_offset):
+            if byte_offset is None or byte_offset < 0 or not 1 <= line_no <= len(source):
+                return 0
+            return len(source[line_no - 1].encode('utf-8')[:byte_offset].decode('utf-8', errors='ignore')) + 1
+
+        raw_frame = tb
+        for frame in _studio_traceback.extract_tb(tb):
+            if frame.filename == filename:
+                line = frame.lineno
+                end_line = frame.end_lineno or line
+                column = character_column(line, frame.colno)
+                end_column = character_column(end_line, frame.end_colno)
+                if raw_frame.tb_next is None and type(error) is IndexError and str(error) in ('string index out of range', 'list index out of range'):
+                    try:
+                        position = (frame.lineno, frame.colno, frame.end_lineno, frame.end_colno)
+                        for node in _studio_ast.walk(_studio_ast.parse(_studio_code)):
+                            if not isinstance(node, _studio_ast.Subscript) or (node.lineno, node.col_offset, node.end_lineno, node.end_col_offset) != position:
+                                continue
+                            if isinstance(node.value, _studio_ast.Name):
+                                name = node.value.id
+                                values = raw_frame.tb_frame.f_locals
+                                value = values[name] if name in values else raw_frame.tb_frame.f_globals.get(name)
+                            elif isinstance(node.value, _studio_ast.Constant):
+                                value = node.value.value
+                            else:
+                                break
+                            if (type(value) is str and str(error) == 'string index out of range') or (type(value) is list and str(error) == 'list index out of range'):
+                                index_length = len(value)
+                            break
+                    except BaseException:
+                        pass
+            raw_frame = raw_frame.tb_next
+    try:
+        message = str(error.msg if isinstance(error, SyntaxError) else error)
+    except BaseException:
+        message = ''
+    _studio_js.reportPythonError(type(error).__name__, message, original, line, column, end_line, end_column, index_length)
+
+try:
+    exec(compile(_studio_code, '/workspace/main.py', 'exec'), {'__name__': '__main__', '__file__': '/workspace/main.py'})
+except BaseException as _studio_error:
+    _studio_report_error(_studio_error)
+`);
+      flush(); reportPreparedInput(true); send('run_complete');
+    } catch (error) { flush(); reportPreparedInput(true); send('run_error', {message: String(error)}); }
+  }
+};
