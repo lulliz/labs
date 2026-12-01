@@ -136,6 +136,11 @@
   <path d="M16 3v4" />
   <path d="M8 3v4" />
   <path d="M4 11h16" />
+</symbol><symbol id="icon-dots" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+  <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+  <path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
 </symbol></svg>
 <header class="topbar">
   <div class="brand"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="currentColor"><rect x="4" y="15" width="9" height="9" rx="2"/><rect x="15" y="4" width="7" height="7" rx="1.6"/><rect x="6" y="28" width="6" height="6" rx="1.4"/><path fill-rule="evenodd" d="M20 16h21c8.4 0 13.5 4.9 13.5 12 0 4-2.2 7.2-5.2 8.9C54 38.7 57 42.4 57 48c0 7.4-5.6 12-14.7 12H18V35h-4v-7h6V16Zm9 8v9h10.3c3.2 0 5.1-1.6 5.1-4.5S42.5 24 39.3 24H29Zm0 17v11h11.7c3.8 0 5.9-2 5.9-5.5S44.5 41 40.7 41H29Z"/></g></svg><span>BYTE</span></div>
@@ -193,7 +198,7 @@
     <div class="quick-files" hidden><button id="quickOpen" class="icon-button" data-title="openFile" aria-label="Открыть файл"><svg class="icon" aria-hidden="true"><use href="#icon-folder-open"></use></svg></button><button id="quickSave" class="icon-button" data-title="download" aria-label="Скачать файл"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg></button></div><div class="top-controls"><button id="toggleLayout" class="icon-button" data-title="dockBottom" aria-label="Переместить консоль вниз" aria-controls="console"><svg class="icon" aria-hidden="true"><use href="#icon-layout-bottombar"></use></svg></button><button id="settingsButton" class="icon-button" aria-expanded="false" aria-controls="settingsPanel" aria-label="Настройки" data-title="settings" title="Настройки"><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg></button></div>
   </div>
 <main id="workspace" class="workspace right">
-  <section class="editor-pane" aria-label="Python editor"><div class="pane-bar"><div class="tab active-tab"><svg class="icon" aria-hidden="true"><use href="#icon-file-code"></use></svg> main.py </div><div class="editor-actions"><button id="formatCode" class="icon-button" type="button" data-title="formatCode" aria-label="Форматировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-align-left-2"></use></svg></button><button id="copyCode" class="icon-button" type="button" data-title="copyCode" aria-label="Копировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg></button><button id="run" class="run" aria-keyshortcuts="Control+Enter Meta+Enter" disabled><svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg><span data-i18n="run">Запустить</span></button><button id="stop" class="stop" hidden><svg class="icon" aria-hidden="true"><use href="#icon-player-stop"></use></svg> <span data-i18n="stop">Остановить</span></button></div></div><div id="editor"></div></section>
+  <section class="editor-pane" aria-label="Python editor"><div class="pane-bar"><div class="file-controls"><div id="fileTabs" class="file-tabs" aria-label="Файлы проекта"></div><button id="addFile" class="icon-button" type="button" aria-label="Добавить файл" title="Добавить файл"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></button><button id="renameFile" class="icon-button" type="button" aria-label="Переименовать файл" title="Переименовать файл"><svg class="icon" aria-hidden="true"><use href="#icon-pencil"></use></svg></button><button id="deleteFile" class="icon-button" type="button" aria-label="Удалить файл" title="Удалить файл"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button></div><div class="editor-actions"><button id="formatCode" class="icon-button" type="button" data-title="formatCode" aria-label="Форматировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-align-left-2"></use></svg></button><button id="copyCode" class="icon-button" type="button" data-title="copyCode" aria-label="Копировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg></button><button id="run" class="run" aria-keyshortcuts="Control+Enter Meta+Enter" disabled><svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg><span data-i18n="run">Запустить</span></button><button id="stop" class="stop" hidden><svg class="icon" aria-hidden="true"><use href="#icon-player-stop"></use></svg> <span data-i18n="stop">Остановить</span></button></div></div><div id="editor"></div></section>
   <div id="splitter" class="splitter" role="separator" tabindex="0" data-label="resizeConsole" aria-label="Размер консоли" aria-controls="console" aria-orientation="vertical"></div>
   <section id="console" class="console" data-label="console" aria-label="Консоль">
     <div class="console-bar">
@@ -212,9 +217,10 @@
     <div class="console-panels">
       <div id="preparedArea" class="prepared-area" hidden>
         <div class="input-set-toolbar">
-          <div id="inputSetTabs" class="input-set-tabs" role="tablist" data-label="inputSets" aria-label="Тесты с входными данными">
-            <button id="input-set-1" type="button" role="tab" aria-controls="inputSetPanel" aria-selected="true">Тест 1</button>
-            <button id="input-set-2" type="button" role="tab" aria-controls="inputSetPanel" aria-selected="false" tabindex="-1">Тест 2</button>
+          <div class="input-set-switcher">
+            <span class="input-set-label" data-i18n="testsLabel">Тесты</span>
+            <div id="inputSetTabs" class="input-set-tabs" role="tablist" data-label="inputSets" aria-label="Тесты с входными данными"></div>
+            <button id="addInputSet" class="icon-button input-set-add" type="button" data-title="addTest" aria-label="Добавить тест"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></button>
           </div>
           <button id="runAll" class="run-all" type="button" disabled>
             <svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg>
@@ -226,7 +232,14 @@
           <div class="panel-heading">
             <label for="inputData" data-i18n="inputLabel">Одна строка на ответ</label>
             <span id="inputCount" class="input-count"></span>
-            <button id="clearInput" class="icon-button" type="button" data-title="clearInput" aria-label="Очистить входные данные"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button>
+            <details id="testActions" class="test-actions">
+              <summary class="icon-button" data-title="testActions" aria-label="Действия с тестами"><svg class="icon" aria-hidden="true"><use href="#icon-dots"></use></svg></summary>
+              <div class="test-actions-menu">
+                <button id="clearInput" type="button" data-i18n="clearCurrentTest">Очистить этот тест</button>
+                <button id="clearAllInputs" type="button" data-i18n="clearAllTests">Очистить все тесты</button>
+                <button id="deleteInputSet" type="button" data-i18n="deleteTest">Удалить этот тест</button>
+              </div>
+            </details>
           </div>
           <textarea id="inputData" spellcheck="false" aria-describedby="inputHelp inputCount"></textarea>
           <p id="inputHelp" data-i18n="inputHelp">Пустые строки тоже передаются в input().</p>
@@ -324,6 +337,18 @@
             <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
           </label>
           <label class="theme-choice">
+            <input type="radio" name="studio-theme" data-setting="theme" value="sakura">
+            <span class="theme-preview" data-theme="sakura" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-name" data-i18n="themeSakura">Сакура</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </label>
+          <label class="theme-choice">
+            <input type="radio" name="studio-theme" data-setting="theme" value="graphite">
+            <span class="theme-preview" data-theme="graphite" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="theme-name" data-i18n="themeGraphite">Графит</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </label>
+          <label class="theme-choice">
             <input type="radio" name="studio-theme" data-setting="theme" value="system">
             <span class="theme-preview" data-theme="system" aria-hidden="true"><i></i><i></i><i></i></span>
             <span class="theme-name" data-i18n="system">Системная</span>
@@ -371,6 +396,16 @@
     <div class="project-dialog-actions">
       <button id="cancelProject" type="button" data-i18n="cancelProject">Отмена</button>
       <button id="createProject" class="dashboard-primary" type="submit" data-i18n="createProject">Создать</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="testConfirmDialog" class="project-dialog test-confirm-dialog" aria-labelledby="testConfirmTitle" aria-describedby="testConfirmDescription">
+  <form method="dialog">
+    <h2 id="testConfirmTitle"></h2>
+    <p id="testConfirmDescription"></p>
+    <div class="project-dialog-actions">
+      <button type="submit" value="cancel" data-i18n="cancelProject" autofocus>Отмена</button>
+      <button id="testConfirmAccept" class="dashboard-primary" type="submit" value="confirm"></button>
     </div>
   </form>
 </dialog>

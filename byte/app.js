@@ -8114,14 +8114,14 @@ handlers.drop = (view, event) => {
     return false;
   if (view.state.readOnly)
     return true;
-  let files = event.dataTransfer.files;
-  if (files && files.length) {
-    let text = Array(files.length), read2 = 0;
+  let files2 = event.dataTransfer.files;
+  if (files2 && files2.length) {
+    let text = Array(files2.length), read2 = 0;
     let finishFile = () => {
-      if (++read2 == files.length)
+      if (++read2 == files2.length)
         dropText(view, event, text.filter((s) => s != null).join(view.state.lineBreak), false);
     };
-    for (let i = 0; i < files.length; i++) {
+    for (let i = 0; i < files2.length; i++) {
       let reader = new FileReader();
       reader.onerror = finishFile;
       reader.onload = () => {
@@ -8129,7 +8129,7 @@ handlers.drop = (view, event) => {
           text[i] = reader.result;
         finishFile();
       };
-      reader.readAsText(files[i]);
+      reader.readAsText(files2[i]);
     }
     return true;
   } else {
@@ -23764,12 +23764,31 @@ function createEditor(parent, code, onChange, onCursor, onBlockedInsert) {
     }
     return transaction;
   });
-  const view = new EditorView({ parent, state: EditorState.create({ doc: code, extensions: [blockInsert, filterInsert, errorField, history2(), drawSelection(), dropCursor(), rectangularSelection(), highlightSpecialChars(), bracketMatching(), highlightSelectionMatches(), python(), indentUnit.of("    "), EditorState.tabSize.of(4), keymap.of([...closeBracketsKeymap, indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap]), config2.of([]), EditorView.updateListener.of((update) => {
+  const baseExtensions = [blockInsert, filterInsert, errorField, history2(), drawSelection(), dropCursor(), rectangularSelection(), highlightSpecialChars(), bracketMatching(), highlightSelectionMatches(), python(), indentUnit.of("    "), EditorState.tabSize.of(4), keymap.of([...closeBracketsKeymap, indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap]), config2.of([]), EditorView.updateListener.of((update) => {
     if (update.docChanged) onChange(update);
     if (update.selectionSet || update.docChanged) onCursor();
-  })] }) });
+  })];
+  const makeState = (doc2) => EditorState.create({ doc: doc2, extensions: baseExtensions });
+  const states = /* @__PURE__ */ new Map();
+  let activeFile2 = "main.py";
+  const view = new EditorView({ parent, state: makeState(code) });
   return {
     view,
+    switchFile(name2, code2) {
+      states.set(activeFile2, view.state);
+      activeFile2 = name2;
+      view.setState(states.get(name2) ?? makeState(code2));
+    },
+    renameFile(oldName, newName) {
+      if (states.has(oldName)) {
+        states.set(newName, states.get(oldName));
+        states.delete(oldName);
+      }
+      if (activeFile2 === oldName) activeFile2 = newName;
+    },
+    forgetFile(name2) {
+      states.delete(name2);
+    },
     markError(report) {
       const location2 = errorLocation(view.state.doc, report);
       const decorations2 = [];
@@ -23813,6 +23832,16 @@ function createEditor(parent, code, onChange, onCursor, onBlockedInsert) {
       return [l.number, p - l.from + 1];
     }
   };
+}
+
+// src/files.js
+function restoreFiles(project = {}) {
+  const files2 = Array.isArray(project.files) ? project.files.filter((file) => file && validFileName(file.name) && typeof file.code === "string").map((file) => ({ name: file.name, code: file.code })) : [];
+  if (!files2.some((file) => file.name === "main.py")) files2.unshift({ name: "main.py", code: typeof project.code === "string" ? project.code : "" });
+  return files2.filter((file, index) => files2.findIndex((other) => other.name === file.name) === index);
+}
+function validFileName(name2) {
+  return typeof name2 === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,59}\.py$/.test(name2);
 }
 
 // src/activity.js
@@ -23937,21 +23966,26 @@ function recordTyping(db2, month, day, count, sessionId) {
 
 // src/i18n.js
 var dictionaries = {
-  ru: { themes: "\u0422\u0435\u043C\u044B", general: "\u041E\u0431\u0449\u0438\u0435", settingsCategories: "\u0420\u0430\u0437\u0434\u0435\u043B\u044B \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A", themeHelp: "\u041E\u0434\u043D\u0430 \u0442\u0435\u043C\u0430 \u0434\u043B\u044F \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430, \u043A\u043E\u0434\u0430 \u0438 \u0442\u0435\u0440\u043C\u0438\u043D\u0430\u043B\u0430.", themeLight: "\u0421\u0432\u0435\u0442\u043B\u0430\u044F", themeDark: "\u0422\u0451\u043C\u043D\u0430\u044F", themeMidnight: "\u041F\u043E\u043B\u043D\u043E\u0447\u044C", themeForest: "\u041B\u0435\u0441", themeOrchid: "\u041E\u0440\u0445\u0438\u0434\u0435\u044F", themeSand: "\u041F\u0435\u0441\u043E\u043A", themeGlacier: "\u041B\u0435\u0434\u043D\u0438\u043A", run: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C", projects: "\u041F\u0440\u043E\u0435\u043A\u0442\u044B", backToProjects: "\u041A \u043F\u0440\u043E\u0435\u043A\u0442\u0430\u043C", projectsLocal: "\u041A\u043E\u0434 \u0438 \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0445\u0440\u0430\u043D\u044F\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u043C \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.", newProject: "\u041D\u043E\u0432\u044B\u0439 \u043F\u0440\u043E\u0435\u043A\u0442", monthlyActivity: "\u0417\u0430 \u043C\u0435\u0441\u044F\u0446", practiceDays: "\u0414\u043D\u0435\u0439 \u043F\u0440\u0430\u043A\u0442\u0438\u043A\u0438", practiceWeek: "\u0417\u0430 7 \u0434\u043D\u0435\u0439", practiceMonth: "\u0417\u0430 30 \u0434\u043D\u0435\u0439", practiceProgress: "{count} \u0438\u0437 {target} \u0434\u043D\u0435\u0439", practiceCharacters: "{count} \u0438\u0437 {target} \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432", linesAdded: "\u0421\u0442\u0440\u043E\u043A \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E", programRuns: "\u0417\u0430\u043F\u0443\u0441\u043A\u043E\u0432 \u043A\u043E\u0434\u0430", testRuns: "\u0422\u0435\u0441\u0442\u043E\u0432 \u0441 \u0432\u0432\u043E\u0434\u043E\u043C", projectList: "\u041C\u043E\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u044B", emptyProjects: "\u041F\u0440\u043E\u0435\u043A\u0442\u043E\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442", emptyProjectsHelp: "\u0421\u043E\u0437\u0434\u0430\u0439 \u043F\u0440\u043E\u0435\u043A\u0442, \u0447\u0442\u043E\u0431\u044B \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u0432\u043E\u0439 \u043F\u0435\u0440\u0432\u044B\u0439 main.py.", projectName: "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u043F\u0440\u043E\u0435\u043A\u0442\u0430", cancelProject: "\u041E\u0442\u043C\u0435\u043D\u0430", createProject: "\u0421\u043E\u0437\u0434\u0430\u0442\u044C", renameProject: "\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442", saveProjectName: "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C", openProject: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C", projectUnavailable: "\u042D\u0442\u043E\u0442 \u043F\u0440\u043E\u0435\u043A\u0442 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.", recoveredSuffix: " (\u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D)", recoveredCopy: "\u0418\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u044B \u0432 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u043C \u043F\u0440\u043E\u0435\u043A\u0442\u0435: \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u043F\u0440\u043E\u0435\u043A\u0442 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432 \u0434\u0440\u0443\u0433\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435.", deleteProject: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442", deleteProjectConfirm: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442 \xAB{name}\xBB \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u0435\u0433\u043E \u043A\u043E\u0434\u043E\u043C \u0438 \u0432\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u0434\u0430\u043D\u043D\u044B\u043C\u0438?", runAll: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u0432\u0441\u0435", copyCode: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434", formatCode: "\u0424\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434", formatting: "\u0424\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435 \u043A\u043E\u0434\u0430\u2026", formatDone: "\u041A\u043E\u0434 \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D", formatUnchanged: "\u041A\u043E\u0434 \u0443\u0436\u0435 \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D", formatSyntaxError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434. \u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0441\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441 \u0438 \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0441\u043D\u043E\u0432\u0430.", formatUnavailable: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.", formatChanged: "\u041A\u043E\u0434 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.", codeCopied: "\u041A\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D", batchProgress: "\u0422\u0435\u0441\u0442 {number} \u0438\u0437 {total}", batchRunning: "\u0412\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F", batchPassed: "\u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A", batchResultStopped: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D", batchSummary: "\u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A: {passed} \u0438\u0437 {total}", batchStopped: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u043E. \u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A: {passed} \u0438\u0437 {total}", inputSets: "\u0422\u0435\u0441\u0442\u044B \u0441 \u0432\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u0434\u0430\u043D\u043D\u044B\u043C\u0438", inputSetDefault: "\u0422\u0435\u0441\u0442 {number}", workspaceTools: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u0430", editorPlaceholder: "\u041D\u0430\u043F\u0438\u0448\u0438 \u0437\u0434\u0435\u0441\u044C \u043A\u043E\u0434 \u043D\u0430 Python", terminal: "\u0422\u0435\u0440\u043C\u0438\u043D\u0430\u043B", waitingAnswer: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0436\u0434\u0451\u0442 \u043E\u0442\u0432\u0435\u0442", lastInput: "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 {line}", blankInput: "(\u043F\u0443\u0441\u0442\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430)", errorAt: "\u0421\u0442\u0440\u043E\u043A\u0430 {line}", whatToCheck: "\u0427\u0442\u043E \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C", resizeConsole: "\u0420\u0430\u0437\u043C\u0435\u0440 \u043A\u043E\u043D\u0441\u043E\u043B\u0438", outputCleared: "\u0412\u044B\u0432\u043E\u0434 \u043E\u0447\u0438\u0449\u0435\u043D", noOutput: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0432\u0435\u043B\u0430", dockBottom: "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u043D\u0441\u043E\u043B\u044C \u0432\u043D\u0438\u0437", dockRight: "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u043D\u0441\u043E\u043B\u044C \u0432\u043F\u0440\u0430\u0432\u043E", stop: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C", close: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C", output: "\u0412\u044B\u0432\u043E\u0434", inputData: "\u0412\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435", inputHelp: "\u041F\u0443\u0441\u0442\u044B\u0435 \u0441\u0442\u0440\u043E\u043A\u0438 \u0442\u043E\u0436\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u044E\u0442\u0441\u044F \u0432 input().", inputMode: "\u0420\u0435\u0436\u0438\u043C \u0432\u0432\u043E\u0434\u0430", consoleInput: "\u041E\u0442\u0432\u0435\u0442 \u0434\u043B\u044F Python", answerPlaceholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043E\u0442\u0432\u0435\u0442", clearOutput: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u044B\u0432\u043E\u0434", inputCount: "\u0421\u0442\u0440\u043E\u043A: {count}", clearInput: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435", clearInputConfirm: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435?", settings: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438", newFile: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u0434", openFile: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0444\u0430\u0439\u043B", download: "\u0421\u043A\u0430\u0447\u0430\u0442\u044C \u0444\u0430\u0439\u043B", restart: "\u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C Python", retry: "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C", console: "\u041A\u043E\u043D\u0441\u043E\u043B\u044C", clear: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C", copy: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C", interactive: "\u0418\u043D\u0442\u0435\u0440\u0430\u043A\u0442\u0438\u0432\u043D\u043E", prepared: "\u0412\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435", inputLabel: "\u041E\u0434\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 \u043D\u0430 \u043E\u0442\u0432\u0435\u0442", inputPlaceholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0437\u0434\u0435\u0441\u044C\u2026", emptyOutput: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443, \u0447\u0442\u043E\u0431\u044B \u0443\u0432\u0438\u0434\u0435\u0442\u044C \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442", send: "\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C", preferences: "\u0420\u0430\u0431\u043E\u0447\u0435\u0435 \u043F\u0440\u043E\u0441\u0442\u0440\u0430\u043D\u0441\u0442\u0432\u043E", system: "\u0421\u0438\u0441\u0442\u0435\u043C\u043D\u0430\u044F", fontSize: "\u0420\u0430\u0437\u043C\u0435\u0440 \u0448\u0440\u0438\u0444\u0442\u0430", lineHeight: "\u041C\u0435\u0436\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0439 \u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B", consoleFont: "\u0420\u0430\u0437\u043C\u0435\u0440 \u0448\u0440\u0438\u0444\u0442\u0430 \u043A\u043E\u043D\u0441\u043E\u043B\u0438", editor: "\u0420\u0435\u0434\u0430\u043A\u0442\u043E\u0440", lineNumbers: "\u041D\u043E\u043C\u0435\u0440\u0430 \u0441\u0442\u0440\u043E\u043A", activeLine: "\u0410\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430", closeBrackets: "\u0410\u0432\u0442\u043E\u0437\u0430\u043A\u0440\u044B\u0442\u0438\u0435 \u0441\u043A\u043E\u0431\u043E\u043A", autoIndent: "\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u043E\u0442\u0441\u0442\u0443\u043F\u044B", wrap: "\u041F\u0435\u0440\u0435\u043D\u043E\u0441 \u0441\u0442\u0440\u043E\u043A", whitespace: "\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u043F\u0440\u043E\u0431\u0435\u043B\u044B", completion: "\u0410\u0432\u0442\u043E\u0434\u043E\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435", workspace: "\u0420\u0430\u0431\u043E\u0447\u0435\u0435 \u043F\u0440\u043E\u0441\u0442\u0440\u0430\u043D\u0441\u0442\u0432\u043E", position: "\u041F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043A\u043E\u043D\u0441\u043E\u043B\u0438", bottom: "\u0421\u043D\u0438\u0437\u0443", right: "\u0421\u043F\u0440\u0430\u0432\u0430", language: "\u042F\u0437\u044B\u043A", hints: "\u041E\u0431\u044A\u044F\u0441\u043D\u0435\u043D\u0438\u044F \u043E\u0448\u0438\u0431\u043E\u043A", reset: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438", loading: "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 Python\u2026", initializing: "\u0418\u043D\u0438\u0446\u0438\u0430\u043B\u0438\u0437\u0430\u0446\u0438\u044F Python\u2026", ready: "Python \u0433\u043E\u0442\u043E\u0432", running: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F", waiting: "\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435 \u0432\u0432\u043E\u0434\u0430", stopping: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0430\u2026", error: "\u041E\u0448\u0438\u0431\u043A\u0430 Python", saved: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E", saveLocal: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u043E", saveFailed: "\u041D\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E", saveUnavailable: "\u041D\u0435\u0442 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F", saving: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435\u2026", storageBlocked: "\u0417\u0430\u043A\u0440\u043E\u0439 \u0434\u0440\u0443\u0433\u0438\u0435 \u0432\u043A\u043B\u0430\u0434\u043A\u0438 BYTE \u0438 \u043E\u0431\u043D\u043E\u0432\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0447\u0442\u043E\u0431\u044B \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0442\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u044B.", storageError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435. \u0421\u043A\u043E\u043F\u0438\u0440\u0443\u0439 \u043A\u043E\u0434, \u0447\u0442\u043E\u0431\u044B \u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u0442\u0435\u0440\u044F\u0442\u044C.", isolation: "\u0418\u043D\u0442\u0435\u0440\u0430\u043A\u0442\u0438\u0432\u043D\u044B\u0439 \u0432\u0432\u043E\u0434 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D: \u0441\u0435\u0440\u0432\u0435\u0440 \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 cross-origin isolation. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 COOP \u0438 COEP.", loadError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C Python. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.", workerError: "\u0421\u0440\u0435\u0434\u0430 Python \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u0430\u0441\u044C \u0441 \u043E\u0448\u0438\u0431\u043A\u043E\u0439. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0435\u043C \u0438\u043D\u0442\u0435\u0440\u043F\u0440\u0435\u0442\u0430\u0442\u043E\u0440.", stopped: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430.", timeout: "\u041F\u0440\u0435\u0432\u044B\u0448\u0435\u043D\u043E \u0432\u0440\u0435\u043C\u044F \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u044F (30 \u0441\u0435\u043A\u0443\u043D\u0434).", limit: "\n[\u0412\u044B\u0432\u043E\u0434 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D]", completed: "\u0412\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u043E", failed: "\u041E\u0448\u0438\u0431\u043A\u0430", line: "\u041F\u0435\u0440\u0435\u0439\u0442\u0438 \u043A \u0441\u0442\u0440\u043E\u043A\u0435", confirmReplace: "\u0417\u0430\u043C\u0435\u043D\u0438\u0442\u044C \u0442\u0435\u043A\u0443\u0449\u0443\u044E \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443? \u0423\u0431\u0435\u0434\u0438\u0441\u044C, \u0447\u0442\u043E \u043D\u0443\u0436\u043D\u044B\u0439 \u043A\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D.", tooLarge: "\u0424\u0430\u0439\u043B \u0431\u043E\u043B\u044C\u0448\u0435 256 \u041A\u0438\u0411.", invalidFile: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0444\u0430\u0439\u043B UTF-8.", inputTooLong: "\u0412\u0432\u043E\u0434 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u0434\u043B\u0438\u043D\u043D\u044B\u0439 (\u043C\u0430\u043A\u0441\u0438\u043C\u0443\u043C 65536 \u0431\u0430\u0439\u0442 UTF-8).", copied: "\u0412\u044B\u0432\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D", copyError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u044B\u0432\u043E\u0434.", pasteBlocked: "\u0412\u0441\u0442\u0430\u0432\u043A\u0430 \u043A\u043E\u0434\u0430 \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0430. \u041D\u0430\u0431\u0435\u0440\u0438 \u043A\u043E\u0434 \u0441\u0430\u043C\u043E\u0441\u0442\u043E\u044F\u0442\u0435\u043B\u044C\u043D\u043E.", resetConfirm: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438?", errors: { SyntaxError: "\u0412 \u0437\u0430\u043F\u0438\u0441\u0438 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u043E\u0431\u043D\u0430\u0440\u0443\u0436\u0435\u043D\u0430 \u043E\u0448\u0438\u0431\u043A\u0430 \u0441\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441\u0430.", TabError: "\u0412 \u043E\u0442\u0441\u0442\u0443\u043F\u0430\u0445 \u0441\u043C\u0435\u0448\u0430\u043B\u0438\u0441\u044C \u043F\u0440\u043E\u0431\u0435\u043B\u044B \u0438 Tab.", IndentationError: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043E\u0442\u0441\u0442\u0443\u043F\u044B: \u0432 Python \u043E\u043D\u0438 \u0432\u043B\u0438\u044F\u044E\u0442 \u043D\u0430 \u0440\u0430\u0431\u043E\u0442\u0443 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B.", NameError: "Python \u043D\u0435 \u0437\u043D\u0430\u0435\u0442 \u0438\u043C\u044F, \u043A\u043E\u0442\u043E\u0440\u043E\u0435 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0435.", TypeError: "\u041E\u043F\u0435\u0440\u0430\u0446\u0438\u044F \u043D\u0435 \u043F\u043E\u0434\u0445\u043E\u0434\u0438\u0442 \u0434\u043B\u044F \u0443\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0445 \u0442\u0438\u043F\u043E\u0432 \u0434\u0430\u043D\u043D\u044B\u0445.", ValueError: "\u0417\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u043D\u0435\u043B\u044C\u0437\u044F \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C \u0432 \u044D\u0442\u043E\u0439 \u043E\u043F\u0435\u0440\u0430\u0446\u0438\u0438.", ZeroDivisionError: "\u041D\u0430 \u043D\u043E\u043B\u044C \u0434\u0435\u043B\u0438\u0442\u044C \u043D\u0435\u043B\u044C\u0437\u044F.", IndexError: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043F\u044B\u0442\u0430\u0435\u0442\u0441\u044F \u043E\u0431\u0440\u0430\u0442\u0438\u0442\u044C\u0441\u044F \u043A \u043D\u0435\u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0435\u043C\u0443 \u0438\u043D\u0434\u0435\u043A\u0441\u0443.", EOFError: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0437\u0430\u043F\u0440\u043E\u0441\u0438\u043B\u0430 \u0432\u0432\u043E\u0434, \u043D\u043E \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0438\u0441\u044C.", ModuleNotFoundError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043D\u0430\u0439\u0442\u0438 \u0443\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0439 \u043C\u043E\u0434\u0443\u043B\u044C.", KeyboardInterrupt: "\u0412\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u0431\u044B\u043B\u043E \u043F\u0440\u0435\u0440\u0432\u0430\u043D\u043E." } },
-  en: { themes: "Themes", general: "General", settingsCategories: "Settings categories", themeHelp: "One theme for the interface, code, and terminal.", themeLight: "Light", themeDark: "Dark", themeMidnight: "Midnight", themeForest: "Forest", themeOrchid: "Orchid", themeSand: "Sand", themeGlacier: "Glacier", run: "Run", projects: "Projects", backToProjects: "Back to projects", projectsLocal: "Code and input data are stored in this browser.", newProject: "New project", monthlyActivity: "This month", practiceDays: "Practice days", practiceWeek: "Last 7 days", practiceMonth: "Last 30 days", practiceProgress: "{count} of {target} days", practiceCharacters: "{count} of {target} characters", linesAdded: "Lines added", programRuns: "Code runs", testRuns: "Input tests", projectList: "My projects", emptyProjects: "No projects yet", emptyProjectsHelp: "Create a project to open your first main.py.", projectName: "Project name", cancelProject: "Cancel", createProject: "Create", renameProject: "Rename project", saveProjectName: "Save", openProject: "Open", projectUnavailable: "This project was not found in this browser.", recoveredSuffix: " (recovered)", recoveredCopy: "Changes were restored in a separate project because the original changed in another tab.", deleteProject: "Delete project", deleteProjectConfirm: "Delete \u201C{name}\u201D and its code and input data?", runAll: "Run all", copyCode: "Copy code", formatCode: "Format code", formatting: "Formatting code\u2026", formatDone: "Code formatted", formatUnchanged: "Code is already formatted", formatSyntaxError: "Could not format the code. Check the syntax and try again.", formatUnavailable: "Could not load the formatter. Try again.", formatChanged: "The code changed during formatting. Try again.", codeCopied: "Code copied", batchProgress: "Test {number} of {total}", batchRunning: "Running", batchPassed: "No errors", batchResultStopped: "Stopped", batchSummary: "Without errors: {passed} of {total}", batchStopped: "Stopped. Without errors: {passed} of {total}", inputSets: "Tests with input data", inputSetDefault: "Test {number}", workspaceTools: "Editor actions", editorPlaceholder: "Write Python code here", terminal: "Terminal", waitingAnswer: "The program is waiting for an answer", lastInput: "Read line {line}", blankInput: "(empty line)", errorAt: "Line {line}", whatToCheck: "What to check", resizeConsole: "Resize console", outputCleared: "Output cleared", noOutput: "The program produced no output", dockBottom: "Move console to bottom", dockRight: "Move console to right", stop: "Stop", close: "Close", output: "Output", inputData: "Input data", inputHelp: "Blank lines also go to input().", inputMode: "Input mode", consoleInput: "Python response", answerPlaceholder: "Enter a response", clearOutput: "Clear output", inputCount: "Lines: {count}", clearInput: "Clear input data", clearInputConfirm: "Clear input data?", settings: "Settings", newFile: "Clear code", openFile: "Open file", download: "Download file", restart: "Restart Python", retry: "Retry", console: "Console", clear: "Clear", copy: "Copy output", interactive: "Interactive", prepared: "Input data", inputLabel: "One line per response", inputPlaceholder: "Enter input data here\u2026", emptyOutput: "Run your program to see the result", send: "Send", preferences: "WORKSPACE", system: "System", fontSize: "Font size", lineHeight: "Line height", consoleFont: "Console font size", editor: "Editor", lineNumbers: "Line numbers", activeLine: "Active line", closeBrackets: "Close brackets", autoIndent: "Automatic indentation", wrap: "Wrap lines", whitespace: "Show whitespace", completion: "Autocomplete", workspace: "Workspace", position: "Console position", bottom: "Bottom", right: "Right", language: "Language", hints: "Error explanations", reset: "Reset settings", loading: "Loading Python\u2026", initializing: "Initializing Python\u2026", ready: "Python ready", running: "Program running", waiting: "Waiting for input", stopping: "Stopping\u2026", error: "Python error", saved: "Saved", saveLocal: "Saved locally", saveFailed: "Not saved", saveUnavailable: "Storage unavailable", saving: "Saving\u2026", storageBlocked: "Close other BYTE tabs and reload to migrate your projects.", storageError: "Could not save data. Copy your code to avoid losing it.", isolation: "Interactive input is unavailable: the server does not support cross-origin isolation. Check COOP and COEP headers.", loadError: "Could not load Python. Check your connection and retry.", workerError: "Python stopped unexpectedly. Restarting the interpreter.", stopped: "Program stopped.", timeout: "Execution timed out (30 seconds).", limit: "\n[Output truncated]", completed: "Completed", failed: "Error", line: "Go to line", confirmReplace: "Replace the current program? Copy any code you want to keep first.", tooLarge: "File exceeds 256 KiB.", invalidFile: "Could not read the UTF-8 file.", inputTooLong: "Input is too long (maximum 65536 UTF-8 bytes).", copied: "Output copied", copyError: "Could not copy output.", pasteBlocked: "Pasting code is disabled. Type the code yourself.", resetConfirm: "Restore default settings?", errors: { SyntaxError: "There is a syntax error in your program.", TabError: "The indentation mixes tabs and spaces.", IndentationError: "Check indentation: Python uses it to group code.", NameError: "Python does not know a name used on this line.", TypeError: "This operation does not work with these types of values.", ValueError: "This value cannot be used in this operation.", ZeroDivisionError: "You cannot divide by zero.", IndexError: "The program tried to access an index that does not exist.", EOFError: "The program requested input, but no input data was left.", ModuleNotFoundError: "The module could not be found.", KeyboardInterrupt: "Program execution was interrupted." } }
+  ru: { themeSakura: "\u0421\u0430\u043A\u0443\u0440\u0430", themeGraphite: "\u0413\u0440\u0430\u0444\u0438\u0442", confirmClear: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C", confirmDelete: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C", testsLabel: "\u0422\u0435\u0441\u0442\u044B", addTest: "\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0442\u0435\u0441\u0442", testActions: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0441 \u0442\u0435\u0441\u0442\u0430\u043C\u0438", clearCurrentTest: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u044D\u0442\u043E\u0442 \u0442\u0435\u0441\u0442", clearAllTests: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0441\u0435 \u0442\u0435\u0441\u0442\u044B", clearAllTestsConfirm: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435 \u0432\u043E \u0432\u0441\u0435\u0445 \u0442\u0435\u0441\u0442\u0430\u0445?", deleteTest: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u044D\u0442\u043E\u0442 \u0442\u0435\u0441\u0442", deleteTestConfirm: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0442\u0435\u0441\u0442 {number} \u0438 \u0435\u0433\u043E \u0434\u0430\u043D\u043D\u044B\u0435?", testFilled: "\u0435\u0441\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435", themes: "\u0422\u0435\u043C\u044B", general: "\u041E\u0431\u0449\u0438\u0435", settingsCategories: "\u0420\u0430\u0437\u0434\u0435\u043B\u044B \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A", themeHelp: "\u041E\u0434\u043D\u0430 \u0442\u0435\u043C\u0430 \u0434\u043B\u044F \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430, \u043A\u043E\u0434\u0430 \u0438 \u0442\u0435\u0440\u043C\u0438\u043D\u0430\u043B\u0430.", themeLight: "\u0421\u0432\u0435\u0442\u043B\u0430\u044F", themeDark: "\u0422\u0451\u043C\u043D\u0430\u044F", themeMidnight: "\u041F\u043E\u043B\u043D\u043E\u0447\u044C", themeForest: "\u041B\u0435\u0441", themeOrchid: "\u041E\u0440\u0445\u0438\u0434\u0435\u044F", themeSand: "\u041F\u0435\u0441\u043E\u043A", themeGlacier: "\u041B\u0435\u0434\u043D\u0438\u043A", run: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C", projects: "\u041F\u0440\u043E\u0435\u043A\u0442\u044B", backToProjects: "\u041A \u043F\u0440\u043E\u0435\u043A\u0442\u0430\u043C", projectsLocal: "\u041A\u043E\u0434 \u0438 \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0445\u0440\u0430\u043D\u044F\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u043C \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.", newProject: "\u041D\u043E\u0432\u044B\u0439 \u043F\u0440\u043E\u0435\u043A\u0442", monthlyActivity: "\u0417\u0430 \u043C\u0435\u0441\u044F\u0446", practiceDays: "\u0414\u043D\u0435\u0439 \u043F\u0440\u0430\u043A\u0442\u0438\u043A\u0438", practiceWeek: "\u0417\u0430 7 \u0434\u043D\u0435\u0439", practiceMonth: "\u0417\u0430 30 \u0434\u043D\u0435\u0439", practiceProgress: "{count} \u0438\u0437 {target} \u0434\u043D\u0435\u0439", practiceCharacters: "{count} \u0438\u0437 {target} \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432", linesAdded: "\u0421\u0442\u0440\u043E\u043A \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E", programRuns: "\u0417\u0430\u043F\u0443\u0441\u043A\u043E\u0432 \u043A\u043E\u0434\u0430", testRuns: "\u0422\u0435\u0441\u0442\u043E\u0432 \u0441 \u0432\u0432\u043E\u0434\u043E\u043C", projectList: "\u041C\u043E\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u044B", emptyProjects: "\u041F\u0440\u043E\u0435\u043A\u0442\u043E\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442", emptyProjectsHelp: "\u0421\u043E\u0437\u0434\u0430\u0439 \u043F\u0440\u043E\u0435\u043A\u0442, \u0447\u0442\u043E\u0431\u044B \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u0432\u043E\u0439 \u043F\u0435\u0440\u0432\u044B\u0439 main.py.", projectName: "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u043F\u0440\u043E\u0435\u043A\u0442\u0430", cancelProject: "\u041E\u0442\u043C\u0435\u043D\u0430", createProject: "\u0421\u043E\u0437\u0434\u0430\u0442\u044C", renameProject: "\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442", saveProjectName: "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C", openProject: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C", projectUnavailable: "\u042D\u0442\u043E\u0442 \u043F\u0440\u043E\u0435\u043A\u0442 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.", recoveredSuffix: " (\u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D)", recoveredCopy: "\u0418\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u044B \u0432 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u043C \u043F\u0440\u043E\u0435\u043A\u0442\u0435: \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u043F\u0440\u043E\u0435\u043A\u0442 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432 \u0434\u0440\u0443\u0433\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435.", deleteProject: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442", deleteProjectConfirm: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442 \xAB{name}\xBB \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u0435\u0433\u043E \u043A\u043E\u0434\u043E\u043C \u0438 \u0432\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u0434\u0430\u043D\u043D\u044B\u043C\u0438?", runAll: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u0432\u0441\u0435", copyCode: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434", formatCode: "\u0424\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434", formatting: "\u0424\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435 \u043A\u043E\u0434\u0430\u2026", formatDone: "\u041A\u043E\u0434 \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D", formatUnchanged: "\u041A\u043E\u0434 \u0443\u0436\u0435 \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D", formatSyntaxError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434. \u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0441\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441 \u0438 \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0441\u043D\u043E\u0432\u0430.", formatUnavailable: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.", formatChanged: "\u041A\u043E\u0434 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.", codeCopied: "\u041A\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D", batchProgress: "\u0422\u0435\u0441\u0442 {number} \u0438\u0437 {total}", batchRunning: "\u0412\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F", batchPassed: "\u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A", batchResultStopped: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D", batchSummary: "\u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A: {passed} \u0438\u0437 {total}", batchStopped: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u043E. \u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A: {passed} \u0438\u0437 {total}", inputSets: "\u0422\u0435\u0441\u0442\u044B \u0441 \u0432\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u0434\u0430\u043D\u043D\u044B\u043C\u0438", inputSetDefault: "\u0422\u0435\u0441\u0442 {number}", workspaceTools: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u0430", editorPlaceholder: "\u041D\u0430\u043F\u0438\u0448\u0438 \u0437\u0434\u0435\u0441\u044C \u043A\u043E\u0434 \u043D\u0430 Python", terminal: "\u0422\u0435\u0440\u043C\u0438\u043D\u0430\u043B", waitingAnswer: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0436\u0434\u0451\u0442 \u043E\u0442\u0432\u0435\u0442", lastInput: "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 {line}", blankInput: "(\u043F\u0443\u0441\u0442\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430)", errorAt: "\u0421\u0442\u0440\u043E\u043A\u0430 {line}", whatToCheck: "\u0427\u0442\u043E \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C", resizeConsole: "\u0420\u0430\u0437\u043C\u0435\u0440 \u043A\u043E\u043D\u0441\u043E\u043B\u0438", outputCleared: "\u0412\u044B\u0432\u043E\u0434 \u043E\u0447\u0438\u0449\u0435\u043D", noOutput: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0432\u0435\u043B\u0430", dockBottom: "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u043D\u0441\u043E\u043B\u044C \u0432\u043D\u0438\u0437", dockRight: "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u043D\u0441\u043E\u043B\u044C \u0432\u043F\u0440\u0430\u0432\u043E", stop: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C", close: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C", output: "\u0412\u044B\u0432\u043E\u0434", inputData: "\u0412\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435", inputHelp: "\u041F\u0443\u0441\u0442\u044B\u0435 \u0441\u0442\u0440\u043E\u043A\u0438 \u0442\u043E\u0436\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u044E\u0442\u0441\u044F \u0432 input().", inputMode: "\u0420\u0435\u0436\u0438\u043C \u0432\u0432\u043E\u0434\u0430", consoleInput: "\u041E\u0442\u0432\u0435\u0442 \u0434\u043B\u044F Python", answerPlaceholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043E\u0442\u0432\u0435\u0442", clearOutput: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u044B\u0432\u043E\u0434", inputCount: "\u0421\u0442\u0440\u043E\u043A: {count}", clearInput: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435", clearInputConfirm: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435?", settings: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438", newFile: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u0434", openFile: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0444\u0430\u0439\u043B", download: "\u0421\u043A\u0430\u0447\u0430\u0442\u044C \u0444\u0430\u0439\u043B", restart: "\u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C Python", retry: "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C", console: "\u041A\u043E\u043D\u0441\u043E\u043B\u044C", clear: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C", copy: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C", interactive: "\u0418\u043D\u0442\u0435\u0440\u0430\u043A\u0442\u0438\u0432\u043D\u043E", prepared: "\u0412\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435", inputLabel: "\u041E\u0434\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 \u043D\u0430 \u043E\u0442\u0432\u0435\u0442", inputPlaceholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0437\u0434\u0435\u0441\u044C\u2026", emptyOutput: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443, \u0447\u0442\u043E\u0431\u044B \u0443\u0432\u0438\u0434\u0435\u0442\u044C \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442", send: "\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C", preferences: "\u0420\u0430\u0431\u043E\u0447\u0435\u0435 \u043F\u0440\u043E\u0441\u0442\u0440\u0430\u043D\u0441\u0442\u0432\u043E", system: "\u0421\u0438\u0441\u0442\u0435\u043C\u043D\u0430\u044F", fontSize: "\u0420\u0430\u0437\u043C\u0435\u0440 \u0448\u0440\u0438\u0444\u0442\u0430", lineHeight: "\u041C\u0435\u0436\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0439 \u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B", consoleFont: "\u0420\u0430\u0437\u043C\u0435\u0440 \u0448\u0440\u0438\u0444\u0442\u0430 \u043A\u043E\u043D\u0441\u043E\u043B\u0438", editor: "\u0420\u0435\u0434\u0430\u043A\u0442\u043E\u0440", lineNumbers: "\u041D\u043E\u043C\u0435\u0440\u0430 \u0441\u0442\u0440\u043E\u043A", activeLine: "\u0410\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430", closeBrackets: "\u0410\u0432\u0442\u043E\u0437\u0430\u043A\u0440\u044B\u0442\u0438\u0435 \u0441\u043A\u043E\u0431\u043E\u043A", autoIndent: "\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u043E\u0442\u0441\u0442\u0443\u043F\u044B", wrap: "\u041F\u0435\u0440\u0435\u043D\u043E\u0441 \u0441\u0442\u0440\u043E\u043A", whitespace: "\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u043F\u0440\u043E\u0431\u0435\u043B\u044B", completion: "\u0410\u0432\u0442\u043E\u0434\u043E\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435", workspace: "\u0420\u0430\u0431\u043E\u0447\u0435\u0435 \u043F\u0440\u043E\u0441\u0442\u0440\u0430\u043D\u0441\u0442\u0432\u043E", position: "\u041F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043A\u043E\u043D\u0441\u043E\u043B\u0438", bottom: "\u0421\u043D\u0438\u0437\u0443", right: "\u0421\u043F\u0440\u0430\u0432\u0430", language: "\u042F\u0437\u044B\u043A", hints: "\u041E\u0431\u044A\u044F\u0441\u043D\u0435\u043D\u0438\u044F \u043E\u0448\u0438\u0431\u043E\u043A", reset: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438", loading: "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 Python\u2026", initializing: "\u0418\u043D\u0438\u0446\u0438\u0430\u043B\u0438\u0437\u0430\u0446\u0438\u044F Python\u2026", ready: "Python \u0433\u043E\u0442\u043E\u0432", running: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F", waiting: "\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435 \u0432\u0432\u043E\u0434\u0430", stopping: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0430\u2026", error: "\u041E\u0448\u0438\u0431\u043A\u0430 Python", saved: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E", saveLocal: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u043E", saveFailed: "\u041D\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E", saveUnavailable: "\u041D\u0435\u0442 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F", saving: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435\u2026", storageBlocked: "\u0417\u0430\u043A\u0440\u043E\u0439 \u0434\u0440\u0443\u0433\u0438\u0435 \u0432\u043A\u043B\u0430\u0434\u043A\u0438 BYTE \u0438 \u043E\u0431\u043D\u043E\u0432\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0447\u0442\u043E\u0431\u044B \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0442\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u044B.", storageError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435. \u0421\u043A\u043E\u043F\u0438\u0440\u0443\u0439 \u043A\u043E\u0434, \u0447\u0442\u043E\u0431\u044B \u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u0442\u0435\u0440\u044F\u0442\u044C.", isolation: "\u0418\u043D\u0442\u0435\u0440\u0430\u043A\u0442\u0438\u0432\u043D\u044B\u0439 \u0432\u0432\u043E\u0434 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D: \u0441\u0435\u0440\u0432\u0435\u0440 \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 cross-origin isolation. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 COOP \u0438 COEP.", loadError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C Python. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.", workerError: "\u0421\u0440\u0435\u0434\u0430 Python \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u0430\u0441\u044C \u0441 \u043E\u0448\u0438\u0431\u043A\u043E\u0439. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0435\u043C \u0438\u043D\u0442\u0435\u0440\u043F\u0440\u0435\u0442\u0430\u0442\u043E\u0440.", stopped: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430.", timeout: "\u041F\u0440\u0435\u0432\u044B\u0448\u0435\u043D\u043E \u0432\u0440\u0435\u043C\u044F \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u044F (30 \u0441\u0435\u043A\u0443\u043D\u0434).", limit: "\n[\u0412\u044B\u0432\u043E\u0434 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D]", completed: "\u0412\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u043E", failed: "\u041E\u0448\u0438\u0431\u043A\u0430", line: "\u041F\u0435\u0440\u0435\u0439\u0442\u0438 \u043A \u0441\u0442\u0440\u043E\u043A\u0435", confirmReplace: "\u0417\u0430\u043C\u0435\u043D\u0438\u0442\u044C \u0442\u0435\u043A\u0443\u0449\u0443\u044E \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443? \u0423\u0431\u0435\u0434\u0438\u0441\u044C, \u0447\u0442\u043E \u043D\u0443\u0436\u043D\u044B\u0439 \u043A\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D.", tooLarge: "\u0424\u0430\u0439\u043B \u0431\u043E\u043B\u044C\u0448\u0435 256 \u041A\u0438\u0411.", invalidFile: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0444\u0430\u0439\u043B UTF-8.", inputTooLong: "\u0412\u0432\u043E\u0434 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u0434\u043B\u0438\u043D\u043D\u044B\u0439 (\u043C\u0430\u043A\u0441\u0438\u043C\u0443\u043C 65536 \u0431\u0430\u0439\u0442 UTF-8).", copied: "\u0412\u044B\u0432\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D", copyError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u044B\u0432\u043E\u0434.", pasteBlocked: "\u0412\u0441\u0442\u0430\u0432\u043A\u0430 \u043A\u043E\u0434\u0430 \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0430. \u041D\u0430\u0431\u0435\u0440\u0438 \u043A\u043E\u0434 \u0441\u0430\u043C\u043E\u0441\u0442\u043E\u044F\u0442\u0435\u043B\u044C\u043D\u043E.", resetConfirm: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438?", errors: { SyntaxError: "\u0412 \u0437\u0430\u043F\u0438\u0441\u0438 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u043E\u0431\u043D\u0430\u0440\u0443\u0436\u0435\u043D\u0430 \u043E\u0448\u0438\u0431\u043A\u0430 \u0441\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441\u0430.", TabError: "\u0412 \u043E\u0442\u0441\u0442\u0443\u043F\u0430\u0445 \u0441\u043C\u0435\u0448\u0430\u043B\u0438\u0441\u044C \u043F\u0440\u043E\u0431\u0435\u043B\u044B \u0438 Tab.", IndentationError: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043E\u0442\u0441\u0442\u0443\u043F\u044B: \u0432 Python \u043E\u043D\u0438 \u0432\u043B\u0438\u044F\u044E\u0442 \u043D\u0430 \u0440\u0430\u0431\u043E\u0442\u0443 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B.", NameError: "Python \u043D\u0435 \u0437\u043D\u0430\u0435\u0442 \u0438\u043C\u044F, \u043A\u043E\u0442\u043E\u0440\u043E\u0435 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0435.", TypeError: "\u041E\u043F\u0435\u0440\u0430\u0446\u0438\u044F \u043D\u0435 \u043F\u043E\u0434\u0445\u043E\u0434\u0438\u0442 \u0434\u043B\u044F \u0443\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0445 \u0442\u0438\u043F\u043E\u0432 \u0434\u0430\u043D\u043D\u044B\u0445.", ValueError: "\u0417\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u043D\u0435\u043B\u044C\u0437\u044F \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C \u0432 \u044D\u0442\u043E\u0439 \u043E\u043F\u0435\u0440\u0430\u0446\u0438\u0438.", ZeroDivisionError: "\u041D\u0430 \u043D\u043E\u043B\u044C \u0434\u0435\u043B\u0438\u0442\u044C \u043D\u0435\u043B\u044C\u0437\u044F.", IndexError: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043F\u044B\u0442\u0430\u0435\u0442\u0441\u044F \u043E\u0431\u0440\u0430\u0442\u0438\u0442\u044C\u0441\u044F \u043A \u043D\u0435\u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0435\u043C\u0443 \u0438\u043D\u0434\u0435\u043A\u0441\u0443.", EOFError: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0437\u0430\u043F\u0440\u043E\u0441\u0438\u043B\u0430 \u0432\u0432\u043E\u0434, \u043D\u043E \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0438\u0441\u044C.", ModuleNotFoundError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043D\u0430\u0439\u0442\u0438 \u0443\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0439 \u043C\u043E\u0434\u0443\u043B\u044C.", KeyboardInterrupt: "\u0412\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u0431\u044B\u043B\u043E \u043F\u0440\u0435\u0440\u0432\u0430\u043D\u043E." } },
+  en: { themeSakura: "Sakura", themeGraphite: "Graphite", confirmClear: "Clear", confirmDelete: "Delete", testsLabel: "Tests", addTest: "Add test", testActions: "Test actions", clearCurrentTest: "Clear this test", clearAllTests: "Clear all tests", clearAllTestsConfirm: "Clear the input data in all tests?", deleteTest: "Delete this test", deleteTestConfirm: "Delete test {number} and its input data?", testFilled: "has input data", themes: "Themes", general: "General", settingsCategories: "Settings categories", themeHelp: "One theme for the interface, code, and terminal.", themeLight: "Light", themeDark: "Dark", themeMidnight: "Midnight", themeForest: "Forest", themeOrchid: "Orchid", themeSand: "Sand", themeGlacier: "Glacier", run: "Run", projects: "Projects", backToProjects: "Back to projects", projectsLocal: "Code and input data are stored in this browser.", newProject: "New project", monthlyActivity: "This month", practiceDays: "Practice days", practiceWeek: "Last 7 days", practiceMonth: "Last 30 days", practiceProgress: "{count} of {target} days", practiceCharacters: "{count} of {target} characters", linesAdded: "Lines added", programRuns: "Code runs", testRuns: "Input tests", projectList: "My projects", emptyProjects: "No projects yet", emptyProjectsHelp: "Create a project to open your first main.py.", projectName: "Project name", cancelProject: "Cancel", createProject: "Create", renameProject: "Rename project", saveProjectName: "Save", openProject: "Open", projectUnavailable: "This project was not found in this browser.", recoveredSuffix: " (recovered)", recoveredCopy: "Changes were restored in a separate project because the original changed in another tab.", deleteProject: "Delete project", deleteProjectConfirm: "Delete \u201C{name}\u201D and its code and input data?", runAll: "Run all", copyCode: "Copy code", formatCode: "Format code", formatting: "Formatting code\u2026", formatDone: "Code formatted", formatUnchanged: "Code is already formatted", formatSyntaxError: "Could not format the code. Check the syntax and try again.", formatUnavailable: "Could not load the formatter. Try again.", formatChanged: "The code changed during formatting. Try again.", codeCopied: "Code copied", batchProgress: "Test {number} of {total}", batchRunning: "Running", batchPassed: "No errors", batchResultStopped: "Stopped", batchSummary: "Without errors: {passed} of {total}", batchStopped: "Stopped. Without errors: {passed} of {total}", inputSets: "Tests with input data", inputSetDefault: "Test {number}", workspaceTools: "Editor actions", editorPlaceholder: "Write Python code here", terminal: "Terminal", waitingAnswer: "The program is waiting for an answer", lastInput: "Read line {line}", blankInput: "(empty line)", errorAt: "Line {line}", whatToCheck: "What to check", resizeConsole: "Resize console", outputCleared: "Output cleared", noOutput: "The program produced no output", dockBottom: "Move console to bottom", dockRight: "Move console to right", stop: "Stop", close: "Close", output: "Output", inputData: "Input data", inputHelp: "Blank lines also go to input().", inputMode: "Input mode", consoleInput: "Python response", answerPlaceholder: "Enter a response", clearOutput: "Clear output", inputCount: "Lines: {count}", clearInput: "Clear input data", clearInputConfirm: "Clear input data?", settings: "Settings", newFile: "Clear code", openFile: "Open file", download: "Download file", restart: "Restart Python", retry: "Retry", console: "Console", clear: "Clear", copy: "Copy output", interactive: "Interactive", prepared: "Input data", inputLabel: "One line per response", inputPlaceholder: "Enter input data here\u2026", emptyOutput: "Run your program to see the result", send: "Send", preferences: "WORKSPACE", system: "System", fontSize: "Font size", lineHeight: "Line height", consoleFont: "Console font size", editor: "Editor", lineNumbers: "Line numbers", activeLine: "Active line", closeBrackets: "Close brackets", autoIndent: "Automatic indentation", wrap: "Wrap lines", whitespace: "Show whitespace", completion: "Autocomplete", workspace: "Workspace", position: "Console position", bottom: "Bottom", right: "Right", language: "Language", hints: "Error explanations", reset: "Reset settings", loading: "Loading Python\u2026", initializing: "Initializing Python\u2026", ready: "Python ready", running: "Program running", waiting: "Waiting for input", stopping: "Stopping\u2026", error: "Python error", saved: "Saved", saveLocal: "Saved locally", saveFailed: "Not saved", saveUnavailable: "Storage unavailable", saving: "Saving\u2026", storageBlocked: "Close other BYTE tabs and reload to migrate your projects.", storageError: "Could not save data. Copy your code to avoid losing it.", isolation: "Interactive input is unavailable: the server does not support cross-origin isolation. Check COOP and COEP headers.", loadError: "Could not load Python. Check your connection and retry.", workerError: "Python stopped unexpectedly. Restarting the interpreter.", stopped: "Program stopped.", timeout: "Execution timed out (30 seconds).", limit: "\n[Output truncated]", completed: "Completed", failed: "Error", line: "Go to line", confirmReplace: "Replace the current program? Copy any code you want to keep first.", tooLarge: "File exceeds 256 KiB.", invalidFile: "Could not read the UTF-8 file.", inputTooLong: "Input is too long (maximum 65536 UTF-8 bytes).", copied: "Output copied", copyError: "Could not copy output.", pasteBlocked: "Pasting code is disabled. Type the code yourself.", resetConfirm: "Restore default settings?", errors: { SyntaxError: "There is a syntax error in your program.", TabError: "The indentation mixes tabs and spaces.", IndentationError: "Check indentation: Python uses it to group code.", NameError: "Python does not know a name used on this line.", TypeError: "This operation does not work with these types of values.", ValueError: "This value cannot be used in this operation.", ZeroDivisionError: "You cannot divide by zero.", IndexError: "The program tried to access an index that does not exist.", EOFError: "The program requested input, but no input data was left.", ModuleNotFoundError: "The module could not be found.", KeyboardInterrupt: "Program execution was interrupted." } }
 };
 
 // src/input-data.js
 function countInputLines(value) {
   return value.split(/\r\n|\n|\r/).length;
 }
-var INPUT_SET_LIMIT = 2;
+var INPUT_SET_LIMIT = 8;
 function restoreInputSets(saved) {
-  const sets = Array.isArray(saved?.inputSets) ? saved.inputSets.filter((set) => typeof set?.text === "string").slice(0, INPUT_SET_LIMIT).map((set) => ({ text: set.text })) : [];
-  const archivedInputSet2 = saved?.inputSets?.[INPUT_SET_LIMIT]?.text ?? saved?.archivedInputSet ?? "";
+  const stored = Array.isArray(saved?.inputSets) ? saved.inputSets.filter((set) => typeof set?.text === "string").map((set) => ({ text: set.text })) : [];
+  const sets = stored.slice(0, INPUT_SET_LIMIT);
+  let archivedInputSet2 = typeof saved?.archivedInputSet === "string" ? saved.archivedInputSet : "";
   if (!sets.length) sets.push({ text: saved?.input ?? "" });
+  if (archivedInputSet2 && sets.length < INPUT_SET_LIMIT) {
+    sets.push({ text: archivedInputSet2 });
+    archivedInputSet2 = "";
+  }
+  if (!saved?.inputSets) while (sets.length < 2) sets.push({ text: "" });
   const active = Number.isInteger(saved?.activeInputSet) && saved.activeInputSet >= 0 && saved.activeInputSet < sets.length ? saved.activeInputSet : 0;
-  while (sets.length < INPUT_SET_LIMIT) sets.push({ text: "" });
   return { sets, active, archivedInputSet: archivedInputSet2 };
 }
 
@@ -24008,7 +24042,7 @@ function setupTooltips(tooltip) {
 }
 
 // src/formatter.js
-function createFormatter({ $: $2, getEditor, getNoticeKey, updateCodeCopy: updateCodeCopy2, t: t3, showNotice: showNotice2, clearNotice: clearNotice2 }) {
+function createFormatter({ $: $2, getEditor, getFileName, getNoticeKey, updateCodeCopy: updateCodeCopy2, t: t3, showNotice: showNotice2, clearNotice: clearNotice2 }) {
   let formatWorker;
   let formatting = false;
   let formatFeedbackTimer;
@@ -24016,6 +24050,7 @@ function createFormatter({ $: $2, getEditor, getNoticeKey, updateCodeCopy: updat
     const editor2 = getEditor();
     if (!editor2 || formatting || !editor2.getCode()) return;
     const currentEditor = editor2;
+    const currentFile = getFileName();
     const source = editor2.getCode();
     formatting = true;
     updateCodeCopy2();
@@ -24030,7 +24065,7 @@ function createFormatter({ $: $2, getEditor, getNoticeKey, updateCodeCopy: updat
         };
         formatWorker.postMessage({ code: source });
       });
-      if (currentEditor !== getEditor()) return;
+      if (currentEditor !== getEditor() || currentFile !== getFileName()) return;
       if (currentEditor.getCode() !== source) {
         showNotice2("formatChanged");
       } else if (response.error) {
@@ -24048,7 +24083,7 @@ function createFormatter({ $: $2, getEditor, getNoticeKey, updateCodeCopy: updat
     } catch {
       formatWorker?.terminate();
       formatWorker = void 0;
-      if (currentEditor === getEditor()) showNotice2("formatUnavailable");
+      if (currentEditor === getEditor() && currentFile === getFileName()) showNotice2("formatUnavailable");
     } finally {
       formatting = false;
       if (getEditor()) updateCodeCopy2();
@@ -24077,7 +24112,7 @@ function renderDashboard({ $: $2, settings: settings2, activity: activity2, acti
   $2("practiceProgress").textContent = progress("practiceProgress", weekCount, 2);
   $2("weekCharacters").textContent = progress("practiceCharacters", characters(week), 200);
   $2("monthProgress").textContent = progress("practiceProgress", monthCount, 8);
-  $2("monthCharacters").textContent = progress("practiceCharacters", characters(monthDays), 800);
+  $2("monthCharacters").textContent = progress("practiceCharacters", characters(monthDays), 3200);
   $2("monthDots").replaceChildren(...Array.from({ length: 8 }, (_, index) => {
     const dot2 = document.createElement("span");
     dot2.dataset.active = String(index < monthCount);
@@ -24141,7 +24176,7 @@ function createSettingsPanel({ $: $2, wideScreen: wideScreen2 }) {
 }
 
 // src/settings.js
-var darkThemes = /* @__PURE__ */ new Set(["dark", "midnight", "forest", "orchid"]);
+var darkThemes = /* @__PURE__ */ new Set(["dark", "midnight", "forest", "orchid", "graphite"]);
 var defaults2 = { theme: "dark", fontSize: 16, lineHeight: "1.55", consoleFont: 14, lineNumbers: true, activeLine: true, closeBrackets: true, autoIndent: true, wrap: true, whitespace: false, completion: true, position: "right", language: navigator.language.toLowerCase().startsWith("ru") ? "ru" : "en", hints: true, bottomSize: 30, rightSize: 35 };
 function loadSettings() {
   let settings2 = { ...defaults2 };
@@ -24150,7 +24185,7 @@ function loadSettings() {
   } catch {
   }
   delete settings2.codeTheme;
-  const themeOptions = /* @__PURE__ */ new Set(["system", "light", "sand", "glacier", ...darkThemes]);
+  const themeOptions = /* @__PURE__ */ new Set(["system", "light", "sand", "glacier", "sakura", ...darkThemes]);
   if (!themeOptions.has(settings2.theme)) settings2.theme = defaults2.theme;
   return settings2;
 }
@@ -24326,42 +24361,66 @@ function createRunClock(onTimeout, limit = 3e4) {
 
 // src/input-panel.js
 function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setModeValue, scheduleSave: scheduleSave2 }) {
-  function setLabel2(index) {
-    return t3("inputSetDefault").replace("{number}", index + 1);
-  }
-  const inputSetTabs2 = [...$2("inputSetTabs").querySelectorAll("[role=tab]")];
+  const tabs = $2("inputSetTabs");
+  const menu = $2("testActions");
+  const setLabel2 = (index) => t3("inputSetDefault").replace("{number}", index + 1);
   function renderInputSetControls2() {
     const busy = isBusy2();
-    for (const tab2 of inputSetTabs2) tab2.disabled = busy;
+    tabs.querySelectorAll("[role=tab]").forEach((tab2) => {
+      tab2.disabled = busy;
+    });
     $2("inputData").readOnly = busy;
+    $2("addInputSet").disabled = busy || data.inputSets.length >= INPUT_SET_LIMIT;
     $2("runAll").disabled = getState() !== "ready";
     $2("runAllCount").textContent = data.inputSets.length;
     $2("runAll").setAttribute("aria-label", t3("runAll") + " (" + data.inputSets.length + ")");
     $2("clearInput").disabled = busy || !$2("inputData").value;
+    $2("clearAllInputs").disabled = busy || !data.inputSets.some((set) => set.text.length);
+    $2("deleteInputSet").disabled = busy || data.activeInputSet === 0;
+    menu.querySelector("summary").setAttribute("aria-disabled", String(busy));
+    if (busy) menu.open = false;
   }
   function renderInputCount() {
     $2("inputCount").textContent = t3("inputCount").replace("{count}", countInputLines($2("inputData").value));
     renderInputSetControls2();
   }
+  function updateTab(index) {
+    const tab2 = tabs.children[index];
+    if (!tab2) return;
+    const filled = data.inputSets[index].text.length > 0;
+    tab2.dataset.filled = String(filled);
+    tab2.setAttribute("aria-label", setLabel2(index) + (filled ? " \xB7 " + t3("testFilled") : ""));
+    tab2.title = setLabel2(index);
+  }
   function renderInputSets2() {
-    inputSetTabs2.forEach((tab2, index) => {
-      const active = index === data.activeInputSet;
-      tab2.textContent = setLabel2(index);
-      tab2.setAttribute("aria-selected", String(active));
-      tab2.tabIndex = active ? 0 : -1;
-    });
-    $2("inputSetPanel").setAttribute("aria-labelledby", inputSetTabs2[data.activeInputSet].id);
+    tabs.replaceChildren(...data.inputSets.map((_, index) => {
+      const tab2 = document.createElement("button");
+      tab2.type = "button";
+      tab2.id = "input-set-" + (index + 1);
+      tab2.setAttribute("role", "tab");
+      tab2.setAttribute("aria-controls", "inputSetPanel");
+      tab2.setAttribute("aria-selected", String(index === data.activeInputSet));
+      tab2.tabIndex = index === data.activeInputSet ? 0 : -1;
+      tab2.textContent = String(index + 1);
+      return tab2;
+    }));
+    data.inputSets.forEach((_, index) => updateTab(index));
+    $2("inputSetPanel").setAttribute("aria-labelledby", tabs.children[data.activeInputSet].id);
     renderInputCount();
     renderLastInput2();
   }
-  function selectInputSet2(index, save = true) {
+  function selectInputSet2(index, save = true, focus = false) {
+    if (index < 0 || index >= data.inputSets.length) return;
     data.activeInputSet = index;
     $2("inputData").value = data.inputSets[index].text;
     renderInputSets2();
     if (save) scheduleSave2();
+    if (focus) tabs.children[index].focus();
+    tabs.children[index].scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   function updateInputSet2() {
     data.inputSets[data.activeInputSet].text = $2("inputData").value;
+    updateTab(data.activeInputSet);
     renderInputCount();
     renderLastInput2();
     scheduleSave2();
@@ -24386,17 +24445,98 @@ function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setMo
   }
   function setMode2(value, save = true) {
     setModeValue(value);
-    const mode2 = value;
-    document.querySelector(".console-panels").classList.toggle("has-input", mode2 === "prepared");
-    $2("workspace").classList.toggle("input-mode", mode2 === "prepared");
-    $2("interactive").setAttribute("aria-pressed", String(mode2 === "interactive"));
-    $2("prepared").setAttribute("aria-pressed", String(mode2 === "prepared"));
-    $2("interactive").classList.toggle("selected", mode2 === "interactive");
-    $2("prepared").classList.toggle("selected", mode2 === "prepared");
-    $2("preparedArea").hidden = mode2 !== "prepared";
+    document.querySelector(".console-panels").classList.toggle("has-input", value === "prepared");
+    $2("workspace").classList.toggle("input-mode", value === "prepared");
+    for (const id2 of ["interactive", "prepared"]) {
+      $2(id2).setAttribute("aria-pressed", String(value === id2));
+      $2(id2).classList.toggle("selected", value === id2);
+    }
+    $2("preparedArea").hidden = value !== "prepared";
     if (save) scheduleSave2();
   }
-  return { setLabel: setLabel2, inputSetTabs: inputSetTabs2, renderInputSetControls: renderInputSetControls2, renderInputSets: renderInputSets2, selectInputSet: selectInputSet2, updateInputSet: updateInputSet2, renderLastInput: renderLastInput2, selectLastInput: selectLastInput2, setMode: setMode2 };
+  tabs.addEventListener("click", (event) => {
+    const tab2 = event.target.closest("[role=tab]");
+    if (tab2 && !isBusy2()) selectInputSet2([...tabs.children].indexOf(tab2), true, true);
+  });
+  tabs.addEventListener("keydown", (event) => {
+    if (isBusy2() || !event.target.matches("[role=tab]")) return;
+    const index = data.activeInputSet, count = data.inputSets.length;
+    let next;
+    if (event.key === "ArrowRight") next = (index + 1) % count;
+    else if (event.key === "ArrowLeft") next = (index + count - 1) % count;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = count - 1;
+    else return;
+    event.preventDefault();
+    selectInputSet2(next, true, true);
+  });
+  $2("addInputSet").addEventListener("click", () => {
+    if (isBusy2() || data.inputSets.length >= INPUT_SET_LIMIT) return;
+    data.inputSets.push({ text: "" });
+    selectInputSet2(data.inputSets.length - 1);
+    $2("inputData").focus();
+  });
+  menu.querySelector("summary").addEventListener("click", (event) => {
+    if (isBusy2()) event.preventDefault();
+  });
+  const confirmDialog = $2("testConfirmDialog");
+  let confirmedAction;
+  function confirmAction(title, description, accept, action) {
+    if (confirmDialog.open) return;
+    menu.open = false;
+    $2("testConfirmTitle").textContent = t3(title);
+    $2("testConfirmDescription").textContent = description;
+    $2("testConfirmAccept").textContent = t3(accept);
+    confirmedAction = action;
+    confirmDialog.returnValue = "";
+    confirmDialog.showModal();
+  }
+  confirmDialog.addEventListener("close", () => {
+    const action = confirmedAction;
+    confirmedAction = void 0;
+    if (confirmDialog.returnValue === "confirm" && !isBusy2()) action?.();
+    else menu.querySelector("summary").focus();
+  });
+  $2("clearInput").addEventListener("click", () => {
+    if (isBusy2() || !$2("inputData").value) return;
+    const set = data.inputSets[data.activeInputSet];
+    confirmAction("clearCurrentTest", t3("clearInputConfirm"), "confirmClear", () => {
+      if (data.inputSets[data.activeInputSet] !== set) return;
+      $2("inputData").value = "";
+      updateInputSet2();
+      $2("inputData").focus();
+    });
+  });
+  $2("clearAllInputs").addEventListener("click", () => {
+    if (isBusy2() || !data.inputSets.some((set) => set.text.length)) return;
+    confirmAction("clearAllTests", t3("clearAllTestsConfirm"), "confirmClear", () => {
+      for (const set of data.inputSets) set.text = "";
+      $2("inputData").value = "";
+      renderInputSets2();
+      scheduleSave2();
+      $2("inputData").focus();
+    });
+  });
+  $2("deleteInputSet").addEventListener("click", () => {
+    const index = data.activeInputSet, set = data.inputSets[index];
+    if (isBusy2() || index === 0) return;
+    confirmAction("deleteTest", t3("deleteTestConfirm").replace("{number}", index + 1), "confirmDelete", () => {
+      if (data.inputSets[index] !== set) return;
+      data.inputSets.splice(index, 1);
+      selectInputSet2(Math.min(index, data.inputSets.length - 1), true, true);
+    });
+  });
+  document.addEventListener("click", (event) => {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menu.open) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+      event.stopPropagation();
+    }
+  });
+  return { setLabel: setLabel2, renderInputSetControls: renderInputSetControls2, renderInputSets: renderInputSets2, selectInputSet: selectInputSet2, updateInputSet: updateInputSet2, renderLastInput: renderLastInput2, selectLastInput: selectLastInput2, setMode: setMode2 };
 }
 
 // src/practice.js
@@ -26234,17 +26374,17 @@ function explainError(language2, error, source) {
 }
 
 // src/console.js
-function renderError({ $: $2, settings: settings2, errorReport: errorReport2, errorLine: errorLine3, runCode: runCode2, editor: editor2, t: t3 }) {
-  const explanation = explainError(settings2.language, errorReport2, runCode2);
+function renderError({ $: $2, settings: settings2, errorReport: errorReport2, errorLine: errorLine3, runCode: runCode2, runFiles: runFiles2, activeFile: activeFile2, editor: editor2, t: t3, switchFile: switchFile2 }) {
+  const explanation = explainError(settings2.language, errorReport2, runFiles2.find((file) => file.name === errorReport2?.filename)?.code ?? runCode2);
   $2("errorHelp").hidden = !settings2.hints || !explanation;
   $2("errorSummary").textContent = explanation?.title ?? "";
   $2("errorSuggestion").hidden = !explanation?.hint;
   $2("errorSuggestion").textContent = explanation?.hint ?? "";
   $2("errorLine").hidden = !errorLine3;
-  $2("errorLine").textContent = errorLine3 ? t3("line") + " " + errorLine3 : "";
+  $2("errorLine").textContent = errorLine3 ? (errorReport2.filename ?? "main.py") + " \xB7 " + t3("line") + " " + errorLine3 : "";
   for (const section of $2("batchResults").children) {
     const report = section.errorReport;
-    const explanation2 = explainError(settings2.language, report, runCode2);
+    const explanation2 = explainError(settings2.language, report, runFiles2.find((file) => file.name === report?.filename)?.code ?? runCode2);
     const help = section.querySelector(".batch-error");
     const lineButton = section.querySelector(".batch-error-line");
     help.hidden = !settings2.hints || !explanation2;
@@ -26252,10 +26392,13 @@ function renderError({ $: $2, settings: settings2, errorReport: errorReport2, er
     const suggestionElement = section.querySelector(".batch-error-suggestion");
     suggestionElement.hidden = !explanation2?.hint;
     suggestionElement.textContent = explanation2?.hint ?? "";
-    const showLine = report?.line > 0 && editor2?.getCode() === runCode2;
+    const snapshot = runFiles2.find((file) => file.name === report?.filename);
+    const showLine = report?.line > 0 && !!snapshot;
     lineButton.hidden = !showLine;
-    lineButton.textContent = showLine ? t3("line") + " " + report.line : "";
+    lineButton.textContent = showLine ? report.filename + " \xB7 " + t3("line") + " " + report.line : "";
     lineButton.onclick = showLine ? () => {
+      switchFile2(report.filename);
+      if (editor2.getCode() !== snapshot.code) return;
       editor2.markError(report);
       editor2.goError(report);
     } : null;
@@ -26267,6 +26410,9 @@ var $ = (id2) => document.getElementById(id2);
 var modifier = /Mac/i.test(navigator.platform) ? "\u2318" : "Ctrl";
 var settings = loadSettings();
 var systemDark = matchMedia("(prefers-color-scheme: dark)");
+var files = [];
+var activeFile = "main.py";
+var runFiles = [];
 var db;
 var editor;
 var state = "loading";
@@ -26275,6 +26421,7 @@ var inputBuffer;
 var interruptBuffer;
 var waitingId;
 var stopTimer;
+var stopReason = "";
 var failed = false;
 var errorReport = null;
 var errorLine2 = 0;
@@ -26353,6 +26500,7 @@ function renderState() {
   $("newFile").disabled = busy;
   $("backToProjects").disabled = busy;
   renderInputSetControls();
+  if (editor) renderFiles();
   if (busy && (focused === run2 || focused === $("runAll")) && !stopButton.disabled) stopButton.focus();
   if (state === "ready" && focused === stopButton) run2.focus();
 }
@@ -26371,7 +26519,7 @@ var { applySettings, applyPanelSizes } = createSettingsView({ $, getSettings: ()
 var copyTimers = {};
 function updateOutputActions() {
   $("copy").disabled = !outputText;
-  $("clear").disabled = !!batch || !outputText && !errorReport;
+  $("clear").disabled = !!batch || !outputText && !errorReport && !$("execution").textContent;
 }
 function resetCopyFeedback(id2 = "copy") {
   clearTimeout(copyTimers[id2]);
@@ -26399,13 +26547,16 @@ function updateCodeCopy() {
   $("formatCode").disabled = !editor.getCode() || formatter.busy;
   resetCopyFeedback("copyCode");
 }
-var formatter = createFormatter({ $, getEditor: () => editor, getNoticeKey: () => noticeKey, updateCodeCopy, t: t2, showNotice, clearNotice });
+var formatter = createFormatter({ $, getEditor: () => editor, getFileName: () => activeFile, getNoticeKey: () => noticeKey, updateCodeCopy, t: t2, showNotice, clearNotice });
 function setEmptyOutputMessage(key) {
   const placeholder2 = $("emptyOutput");
   placeholder2.dataset.i18n = key;
   placeholder2.textContent = t2(key);
 }
 function clearOutput() {
+  batchSummary = null;
+  $("execution").textContent = "";
+  delete $("execution").dataset.result;
   outputText = "";
   errorReport = null;
   errorLine2 = 0;
@@ -26486,7 +26637,7 @@ var projectSave = createProjectSave({
   getProject: () => activeProject,
   getEditor: () => editor,
   getDB: () => db,
-  getData: () => ({ code: editor.getCode(), inputSets, activeInputSet, archivedInputSet, mode }),
+  getData: () => ({ code: files.find((file) => file.name === "main.py")?.code ?? "", files: files.map((file) => ({ ...file })), activeFile, inputSets, activeInputSet, archivedInputSet, mode }),
   setSaveState,
   showNotice,
   getNoticeOrigin: () => noticeOrigin,
@@ -26503,14 +26654,96 @@ function setProjectAddress(id2) {
   else url.searchParams.set("project", id2);
   if (url.href !== location.href) history.replaceState(history.state, "", url);
 }
+function fileText(key) {
+  const labels = {
+    add: ["\u041D\u043E\u0432\u044B\u0439 \u0444\u0430\u0439\u043B Python (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, helper.py)", "New Python file (for example, helper.py)"],
+    rename: ["\u041D\u043E\u0432\u043E\u0435 \u0438\u043C\u044F \u0444\u0430\u0439\u043B\u0430", "New file name"],
+    invalid: ["\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u043B\u0430\u0442\u0438\u043D\u0441\u043A\u0438\u0435 \u0431\u0443\u043A\u0432\u044B, \u0446\u0438\u0444\u0440\u044B \u0438 \u043F\u043E\u0434\u0447\u0451\u0440\u043A\u0438\u0432\u0430\u043D\u0438\u0435. \u0418\u043C\u044F \u0434\u043E\u043B\u0436\u043D\u043E \u0437\u0430\u043A\u0430\u043D\u0447\u0438\u0432\u0430\u0442\u044C\u0441\u044F \u043D\u0430 .py \u0438 \u043D\u0430\u0447\u0438\u043D\u0430\u0442\u044C\u0441\u044F \u0441 \u0431\u0443\u043A\u0432\u044B \u0438\u043B\u0438 \u043F\u043E\u0434\u0447\u0451\u0440\u043A\u0438\u0432\u0430\u043D\u0438\u044F.", "Use Latin letters, digits and underscores. Start with a letter or underscore and end with .py."],
+    duplicate: ["\u0424\u0430\u0439\u043B \u0441 \u0442\u0430\u043A\u0438\u043C \u0438\u043C\u0435\u043D\u0435\u043C \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442.", "A file with this name already exists."],
+    remove: ["\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0444\u0430\u0439\u043B \xAB{name}\xBB?", "Delete file \u201C{name}\u201D?"],
+    addLabel: ["\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0444\u0430\u0439\u043B", "Add file"],
+    renameLabel: ["\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u0444\u0430\u0439\u043B", "Rename file"],
+    deleteLabel: ["\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0444\u0430\u0439\u043B", "Delete file"]
+  };
+  return labels[key][settings.language === "ru" ? 0 : 1];
+}
+function renderFiles() {
+  const tabs = files.map((file) => {
+    const tab2 = document.createElement("button");
+    tab2.type = "button";
+    tab2.className = "file-tab";
+    tab2.textContent = file.name;
+    tab2.setAttribute("aria-current", String(file.name === activeFile));
+    tab2.onclick = () => switchFile(file.name);
+    return tab2;
+  });
+  $("fileTabs").replaceChildren(...tabs);
+  for (const [id2, key] of [["addFile", "addLabel"], ["renameFile", "renameLabel"], ["deleteFile", "deleteLabel"]]) {
+    $(id2).title = fileText(key);
+    $(id2).setAttribute("aria-label", fileText(key));
+  }
+  $("renameFile").disabled = activeFile === "main.py" || isBusy();
+  $("deleteFile").disabled = activeFile === "main.py" || isBusy();
+  $("addFile").disabled = isBusy();
+}
+function switchFile(name2) {
+  if (!editor || name2 === activeFile || !files.some((file) => file.name === name2)) return;
+  activeFile = name2;
+  editor.switchFile(name2, files.find((file) => file.name === name2).code);
+  applySettings();
+  const snapshot = runFiles.find((file) => file.name === name2);
+  editor.markError(errorLine2 && errorReport?.filename === name2 && snapshot?.code === editor.getCode() ? errorReport : null);
+  renderError2();
+  renderFiles();
+  updateCodeCopy();
+  scheduleSave();
+  editor.view.focus();
+}
+function editFileName(rename = false) {
+  const result = prompt(fileText(rename ? "rename" : "add"), rename ? activeFile : "");
+  if (result === null) return;
+  const name2 = result.trim();
+  if (!validFileName(name2)) {
+    alert(fileText("invalid"));
+    return;
+  }
+  if (name2 === activeFile && rename) return;
+  if (files.some((file) => file.name === name2)) {
+    alert(fileText("duplicate"));
+    return;
+  }
+  if (rename) {
+    const oldName = activeFile;
+    files.find((file) => file.name === oldName).name = name2;
+    editor.renameFile(oldName, name2);
+    activeFile = name2;
+    renderFiles();
+    scheduleSave();
+  } else {
+    files.push({ name: name2, code: "" });
+    switchFile(name2);
+  }
+}
+function deleteActiveFile() {
+  if (activeFile === "main.py" || !confirm(fileText("remove").replace("{name}", () => activeFile))) return;
+  const name2 = activeFile;
+  switchFile("main.py");
+  editor.forgetFile(name2);
+  files = files.filter((file) => file.name !== name2);
+  renderFiles();
+  scheduleSave();
+}
 function openProject(project) {
   if (changingProject || activeProject) return;
   if (noticeKey === "projectUnavailable") clearNotice();
   activeProject = project;
+  files = restoreFiles(project);
+  activeFile = files.some((file) => file.name === project.activeFile) ? project.activeFile : "main.py";
   practiceCandidate = void 0;
   projectSave.reset();
   state = "loading";
-  editor = createEditor($("editor"), project.code ?? "", (update) => {
+  editor = createEditor($("editor"), files.find((file) => file.name === activeFile).code, (update) => {
+    files.find((file) => file.name === activeFile).code = update.state.doc.toString();
     scheduleSave();
     updateCodeCopy();
     errorLine2 = 0;
@@ -26525,6 +26758,8 @@ function openProject(project) {
   }, () => {
     if (!noticeKey || noticeKey === "pasteBlocked") showNotice("pasteBlocked");
   });
+  if (activeFile !== "main.py") editor.renameFile("main.py", activeFile);
+  renderFiles();
   editor.view.dom.addEventListener("keydown", (event) => {
     if (!event.isTrusted || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.repeat || Array.from(event.key).length !== 1) return;
     countTypedCharacters(event.key);
@@ -26626,7 +26861,7 @@ var inputData = {
     return lastPreparedLine;
   }
 };
-var { setLabel, inputSetTabs, renderInputSetControls, renderInputSets, selectInputSet, updateInputSet, renderLastInput, selectLastInput, setMode } = createInputPanel({
+var { setLabel, renderInputSetControls, renderInputSets, selectInputSet, updateInputSet, renderLastInput, selectLastInput, setMode } = createInputPanel({
   $,
   data: inputData,
   t: t2,
@@ -26671,7 +26906,7 @@ function resetOutput() {
   updateOutputActions();
 }
 function renderError2() {
-  renderError({ $, settings, errorReport, errorLine: errorLine2, runCode, editor, t: t2 });
+  renderError({ $, settings, errorReport, errorLine: errorLine2, runCode, runFiles, activeFile, editor, t: t2, switchFile });
 }
 var runClock = createRunClock(() => stop(true));
 var pauseClock = () => runClock.pause();
@@ -26695,7 +26930,7 @@ function finishBatch(stopped) {
   if (stopped) setBatchResult("stopped");
   const { sets, passed } = batch;
   batch = null;
-  $("execution").dataset.result = !stopped && passed === sets.length ? "success" : "error";
+  $("execution").dataset.result = stopped ? stopReason === "timeout" ? "error" : "stopped" : passed === sets.length ? "success" : "error";
   batchSummary = { stopped, passed, total: sets.length };
   renderBatchSummary();
   updateOutputActions();
@@ -26738,10 +26973,12 @@ function finish(completed = false) {
       if ($("emptyOutput").dataset.i18n !== "outputCleared") setEmptyOutputMessage("noOutput");
       $("emptyState").hidden = false;
     }
-    $("execution").dataset.result = failed ? "error" : "success";
-    $("execution").textContent = `${t2(failed ? "failed" : "completed")} \xB7 ${(runClock.elapsed / 1e3).toFixed(2)} s`;
+    const result = state === "stopping" ? stopReason : failed ? "failed" : "completed";
+    $("execution").dataset.result = result === "completed" ? "success" : result === "stopped" ? "stopped" : "error";
+    $("execution").textContent = state === "stopping" ? t2(result) : `${t2(result)} \xB7 ${(runClock.elapsed / 1e3).toFixed(2)} s`;
   }
   setState("ready");
+  updateOutputActions();
 }
 var pythonWorker = createPythonWorker({
   getRunId: () => currentRun,
@@ -26782,14 +27019,15 @@ var pythonWorker = createPythonWorker({
         $("consoleInput").focus();
         break;
       case "python_error":
+        if (state === "stopping" && m.kind === "KeyboardInterrupt") break;
         append(m.traceback);
         failed = true;
         if (batch) {
           batch.section.errorReport = m;
         } else {
           errorReport = m;
-          errorLine2 = editor.getCode() === runCode ? m.line : 0;
-          editor.markError(errorLine2 ? m : null);
+          errorLine2 = m.line || 0;
+          if (activeFile === m.filename && editor.getCode() === runFiles.find((file) => file.name === m.filename)?.code) editor.markError(m);
         }
         renderError2();
         updateOutputActions();
@@ -26839,13 +27077,15 @@ function beginRun(inputSet, runMode) {
   $("consoleInput").value = "";
   setState("running");
   resumeClock();
-  pythonWorker.post({ type: "run", runId: currentRun, code: runCode, mode: runMode, input: preparedSnapshot, inputBuffer, interruptBuffer });
+  pythonWorker.post({ type: "run", runId: currentRun, code: runCode, files: runFiles, mode: runMode, input: preparedSnapshot, inputBuffer, interruptBuffer });
 }
 function prepareRun() {
+  stopReason = "";
   recordActivity({ runs: 1 });
   resetOutput();
   $("emptyState").hidden = true;
-  runCode = editor.getCode();
+  runFiles = files.map((file) => ({ ...file }));
+  runCode = runFiles.find((file) => file.name === "main.py").code;
   practiceCandidate = runCode.trim() ? { day: dayKey(), projectId: activeProject.id } : void 0;
 }
 function run() {
@@ -26881,9 +27121,11 @@ function runAll() {
 function stop(timedOut = false) {
   if (!isBusy() || state === "stopping") return;
   pauseClock();
+  stopReason = timedOut ? "timeout" : "stopped";
   setState("stopping");
-  failed = true;
-  append("\n" + t2(timedOut ? "timeout" : "stopped") + "\n");
+  $("execution").dataset.result = timedOut ? "error" : "stopped";
+  $("execution").textContent = t2(stopReason);
+  append("\n" + t2(stopReason) + "\n");
   $("inputForm").hidden = true;
   try {
     Atomics.store(new Uint8Array(interruptBuffer), 0, 2);
@@ -26975,6 +27217,9 @@ function bindTabs(tabs, activate) {
 function setupEvents() {
   setupTooltips($("toolbarTooltip"));
   setupSettingsTabs();
+  $("addFile").onclick = () => editFileName();
+  $("renameFile").onclick = () => editFileName(true);
+  $("deleteFile").onclick = deleteActiveFile;
   $("newProject").onclick = () => openProjectDialog();
   $("projectName").oninput = (event) => {
     $("createProject").disabled = !event.target.value.trim();
@@ -27016,18 +27261,18 @@ function setupEvents() {
   window.addEventListener("resize", positionSettings);
   $("interactive").onclick = () => setMode("interactive");
   $("prepared").onclick = () => setMode("prepared");
-  bindTabs(inputSetTabs, (tab2) => selectInputSet(inputSetTabs.indexOf(tab2)));
   $("runAll").onclick = runAll;
   $("lastInputRow").onclick = selectLastInput;
   $("inputData").oninput = updateInputSet;
-  $("clearInput").onclick = () => {
-    if (!confirm(t2("clearInputConfirm"))) return;
-    $("inputData").value = "";
-    updateInputSet();
-    $("inputData").focus();
-  };
   $("inputForm").onsubmit = submitInput;
-  $("errorLine").onclick = () => editor.goError(errorLine2 ? errorReport : null);
+  $("errorLine").onclick = () => {
+    if (!errorReport || !errorLine2) return;
+    const snapshot = runFiles.find((file) => file.name === errorReport.filename);
+    if (!snapshot || files.find((file) => file.name === snapshot.name)?.code !== snapshot.code) return;
+    switchFile(snapshot.name);
+    editor.markError(errorReport);
+    editor.goError(errorReport);
+  };
   document.querySelectorAll("[data-setting]").forEach((el) => el.addEventListener("change", () => {
     let v = el.type === "checkbox" ? el.checked : el.value;
     if (el.type === "number") v = Math.max(+el.min, Math.min(+el.max, Number(v) || +el.min));
@@ -27043,7 +27288,7 @@ function setupEvents() {
     }
   };
   document.addEventListener("keydown", (e) => {
-    if (!activeProject) return;
+    if (!activeProject || $("testConfirmDialog").open) return;
     if (e.key === "Escape" && !$("settingsPanel").hidden) setSettingsOpen(false);
     if ((e.ctrlKey || e.metaKey) && !e.altKey) {
       const k = e.key.toLowerCase();
@@ -27120,6 +27365,7 @@ async function init() {
     if (draft?.id === project.id && typeof draft.data?.code === "string" && Array.isArray(draft.data.inputSets)) {
       const data = {
         code: project.code,
+        ...draft.data.files ? { files: project.files, activeFile: project.activeFile } : {},
         inputSets: project.inputSets,
         activeInputSet: project.activeInputSet,
         archivedInputSet: project.archivedInputSet,

@@ -38,9 +38,9 @@ function stdin() {
   const length = Atomics.load(inputControl, 1);
   return new TextDecoder().decode(inputBytes.slice(0, length)) + '\n';
 }
-self.reportPythonError = (kind, message, traceback, line, column, endLine, endColumn, indexLength) => {
+self.reportPythonError = (kind, message, traceback, filename, line, column, endLine, endColumn, indexLength) => {
   flush();
-  send('python_error', {kind, message, line, column, endLine, endColumn, indexLength, traceback});
+  send('python_error', {kind, message, filename, line, column, endLine, endColumn, indexLength, traceback});
 };
 self.onmessage = async ({data}) => {
   if (data.type === 'init') {
@@ -56,13 +56,37 @@ self.onmessage = async ({data}) => {
     inputControl = new Int32Array(data.inputBuffer, 0, 2); inputBytes = new Uint8Array(data.inputBuffer, 8); interrupt = new Uint8Array(data.interruptBuffer);
     decoder = new TextDecoder(); output = ''; outputCount = 0; lines = 0; limited = false; requestId = 0;
     pyodide.setInterruptBuffer(interrupt); pyodide.setStdout({write}); pyodide.setStderr({write}); pyodide.setStdin({stdin, isatty: true});
-    pyodide.FS.writeFile('/workspace/main.py', data.code, {encoding:'utf8'});
-    pyodide.globals.set('_studio_code', data.code);
     try {
+    // Remove files and bytecode from previous runs, including deleted project files.
+    function clearDirectory(path) {
+      for (const name of pyodide.FS.readdir(path)) {
+        if (name === '.' || name === '..') continue;
+        const child = path + '/' + name;
+        if (pyodide.FS.isDir(pyodide.FS.lstat(child).mode)) { clearDirectory(child); pyodide.FS.rmdir(child); }
+        else pyodide.FS.unlink(child);
+      }
+    }
+    clearDirectory('/workspace');
+    for (const file of data.files ?? [{name: 'main.py', code: data.code}]) {
+      if (/^[A-Za-z_][A-Za-z0-9_]{0,59}\.py$/.test(file.name)) pyodide.FS.writeFile('/workspace/' + file.name, file.code, {encoding:'utf8'});
+    }
+    pyodide.globals.set('_studio_code', data.code);
       pyodide.runPython(String.raw`
 import traceback as _studio_traceback
 import ast as _studio_ast
 import js as _studio_js
+import sys as _studio_sys
+import importlib as _studio_importlib
+import linecache as _studio_linecache
+
+for _studio_name, _studio_module in list(_studio_sys.modules.items()):
+    _studio_path = getattr(_studio_module, '__file__', '') or ''
+    if isinstance(_studio_path, str) and _studio_path.startswith('/workspace/'):
+        del _studio_sys.modules[_studio_name]
+_studio_importlib.invalidate_caches()
+_studio_linecache.clearcache()
+if '/workspace' not in _studio_sys.path:
+    _studio_sys.path.insert(0, '/workspace')
 
 def _studio_report_error(error):
     tb = error.__traceback__
@@ -72,11 +96,12 @@ def _studio_report_error(error):
     filename = '/workspace/main.py'
     line = column = end_line = end_column = 0
     index_length = -1
-    if isinstance(error, SyntaxError) and error.filename == filename:
+    if isinstance(error, SyntaxError) and str(error.filename).startswith('/workspace/'):
+        filename = error.filename
         line, column = error.lineno or 0, error.offset or 0
         end_line, end_column = error.end_lineno or 0, error.end_offset or 0
     else:
-        source = _studio_code.split('\n')
+        source = []
         # Frame columns are UTF-8 byte offsets. Convert them to 1-based character columns.
         def character_column(line_no, byte_offset):
             if byte_offset is None or byte_offset < 0 or not 1 <= line_no <= len(source):
@@ -85,7 +110,13 @@ def _studio_report_error(error):
 
         raw_frame = tb
         for frame in _studio_traceback.extract_tb(tb):
-            if frame.filename == filename:
+            if frame.filename.startswith('/workspace/') and '/' not in frame.filename[len('/workspace/'):]:
+                filename = frame.filename
+                try:
+                    with open(filename, encoding='utf-8') as _studio_file:
+                        source = _studio_file.read().split('\n')
+                except OSError:
+                    source = []
                 line = frame.lineno
                 end_line = frame.end_lineno or line
                 column = character_column(line, frame.colno)
@@ -93,7 +124,7 @@ def _studio_report_error(error):
                 if raw_frame.tb_next is None and type(error) is IndexError and str(error) in ('string index out of range', 'list index out of range'):
                     try:
                         position = (frame.lineno, frame.colno, frame.end_lineno, frame.end_colno)
-                        for node in _studio_ast.walk(_studio_ast.parse(_studio_code)):
+                        for node in _studio_ast.walk(_studio_ast.parse('\n'.join(source))):
                             if not isinstance(node, _studio_ast.Subscript) or (node.lineno, node.col_offset, node.end_lineno, node.end_col_offset) != position:
                                 continue
                             if isinstance(node.value, _studio_ast.Name):
@@ -114,7 +145,7 @@ def _studio_report_error(error):
         message = str(error.msg if isinstance(error, SyntaxError) else error)
     except BaseException:
         message = ''
-    _studio_js.reportPythonError(type(error).__name__, message, original, line, column, end_line, end_column, index_length)
+    _studio_js.reportPythonError(type(error).__name__, message, original, filename.removeprefix('/workspace/'), line, column, end_line, end_column, index_length)
 
 try:
     exec(compile(_studio_code, '/workspace/main.py', 'exec'), {'__name__': '__main__', '__file__': '/workspace/main.py'})
