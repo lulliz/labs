@@ -527,6 +527,16 @@ kbd { font: 11px var(--mono); white-space: nowrap; }
 #inputData { flex: 1; min-height: 44px; width: 100%; resize: none; padding: 8px 10px; }
 #inputData::placeholder, #consoleInput::placeholder { color: var(--muted); opacity: 1; }
 #inputHelp { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.expected-toggle { display: flex; align-items: center; gap: 7px; margin-top: 8px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.expected-toggle input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.expected-area { display: grid; gap: 5px; margin-top: 8px; }
+.expected-area label { font-size: 12px; font-weight: 600; }
+.expected-area textarea { width: 100%; min-height: 58px; resize: vertical; padding: 7px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); font: var(--console-size)/1.5 var(--mono); }
+.expected-area p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.prepared-area:has(.expected-area:not([hidden])) { overflow-y: auto; }
+.prepared-area:has(.expected-area:not([hidden])) #inputData { flex: 1 0 60px; }
+.execution { text-align: right; }
+.execution[data-result=mismatch] { color: var(--danger); }
 
 .output {
   flex: 1;
@@ -728,6 +738,7 @@ kbd { font: 11px var(--mono); white-space: nowrap; }
 
 @media (min-width: 751px) {
   .workspace.right .has-input { display: grid; grid-template-rows: minmax(196px, 2fr) minmax(128px, 3fr); overflow: auto; }
+  .workspace.right .has-input:has(.expected-area:not([hidden])) { grid-template-rows: minmax(380px, 1fr) minmax(128px, 1fr); }
   .workspace.right .prepared-area { border-inline-end: 0; border-bottom: 1px solid var(--line); }
 }
 
@@ -889,8 +900,8 @@ kbd { font: 11px var(--mono); white-space: nowrap; }
 }
 .batch-title { margin: 0; font: inherit; font-weight: 600; }
 .batch-result-status { display: flex; align-items: center; gap: 4px; color: var(--muted); }
-.batch-result[data-result=success] .batch-result-status { color: var(--success); }
-.batch-result[data-result=error] .batch-result-status { color: var(--danger); }
+.batch-result:is([data-result=success], [data-result=match]) .batch-result-status { color: var(--success); }
+.batch-result:is([data-result=error], [data-result=mismatch]) .batch-result-status { color: var(--danger); }
 .batch-error { padding: 7px 10px; border-top: 1px solid var(--line); color: var(--danger); font: 12px/1.45 var(--ui); }
 .batch-error strong { font-weight: 500; }
 .batch-error-suggestion { margin: 4px 0 0; }
@@ -1054,6 +1065,15 @@ kbd { font: 11px var(--mono); white-space: nowrap; }
 .project-dialog form { display: grid; gap: 10px; }
 .project-dialog h2 { margin: 0 0 4px; font-size: 16px; }
 .test-confirm-dialog p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.help-dialog { width: min(420px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 32px)); overflow-y: auto; }
+.help-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.help-head h2 { margin: 0; }
+.help-intro { margin: 4px 0 14px; color: var(--muted); font-size: 12px; }
+.help-list { display: grid; gap: 0; }
+.help-list section { padding: 10px 0; border-top: 1px solid var(--line); }
+.help-list strong { font-size: 13px; }
+.help-list p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.help-list kbd { display: inline-block; margin-top: 7px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--muted); font: 11px var(--mono); }
 .project-dialog label { color: var(--muted); font-size: 13px; }
 .project-dialog input { min-width: 0; min-height: 36px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); }
 .project-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }

@@ -1,3 +1,4 @@
+const INDENT_POLICY = "import io as _byte_io\nimport tokenize as _byte_tokenize\n\nclass ByteIndentationError(IndentationError):\n    \"\"\"A BYTE formatting rule, separate from Python's own syntax errors.\"\"\"\n\n\ndef _byte_check_indentation(source, filename):\n    if isinstance(source, bytes):\n        tokens = _byte_tokenize.tokenize(_byte_io.BytesIO(source).readline)\n    else:\n        tokens = _byte_tokenize.generate_tokens(_byte_io.StringIO(source).readline)\n    levels = ['']\n    for token in tokens:\n        if token.type == _byte_tokenize.INDENT:\n            indentation = token.string\n            parent = levels[-1]\n            if not indentation.startswith(parent) or indentation[len(parent):] not in ('    ', '\\t'):\n                column = len(indentation) + 1\n                raise ByteIndentationError(\n                    'BYTE requires 4 spaces or 1 tab for each indentation level',\n                    (filename, token.start[0], column, token.line, token.start[0], column + 1),\n                )\n            levels.append(indentation)\n        elif token.type == _byte_tokenize.DEDENT:\n            levels.pop()\n";
 import { loadPyodide } from './pyodide/pyodide.mjs';
 let decoder = new TextDecoder();
 let pyodide, runId, inputControl, inputBytes, interrupt, output = '', outputCount = 0, lines = 0, limited = false, requestId = 0, inputMode, prepared, inputIndex, reportedInputIndex, lastInputReport;
@@ -47,6 +48,7 @@ self.onmessage = async ({data}) => {
     try {
       send('initializing');
       pyodide = await loadPyodide({indexURL: new URL('./pyodide/', self.location.href).href});
+      pyodide.runPython(INDENT_POLICY);
       pyodide.FS.mkdirTree('/workspace'); pyodide.FS.chdir('/workspace');
       send('ready');
     } catch (error) { send('runtime_error', {message: String(error)}); }
@@ -78,6 +80,7 @@ import js as _studio_js
 import sys as _studio_sys
 import importlib as _studio_importlib
 import linecache as _studio_linecache
+import importlib.machinery as _studio_machinery
 
 for _studio_name, _studio_module in list(_studio_sys.modules.items()):
     _studio_path = getattr(_studio_module, '__file__', '') or ''
@@ -92,7 +95,10 @@ def _studio_report_error(error):
     tb = error.__traceback__
     if tb is not None:
         tb = tb.tb_next
-    original = ''.join(_studio_traceback.format_exception(type(error), error, tb))
+    if isinstance(error, ByteIndentationError):
+        original = ''.join(_studio_traceback.format_exception_only(type(error), error))
+    else:
+        original = ''.join(_studio_traceback.format_exception(type(error), error, tb))
     filename = '/workspace/main.py'
     line = column = end_line = end_column = 0
     index_length = -1
@@ -147,10 +153,23 @@ def _studio_report_error(error):
         message = ''
     _studio_js.reportPythonError(type(error).__name__, message, original, filename.removeprefix('/workspace/'), line, column, end_line, end_column, index_length)
 
+_studio_original_loader = _studio_machinery.SourceFileLoader.source_to_code
+
+def _studio_checked_source(self, data, path, *, _optimize=-1):
+    code = _studio_original_loader(self, data, path, _optimize=_optimize)
+    if path.startswith('/workspace/') and '/' not in path[len('/workspace/'):]:
+        _byte_check_indentation(data, path)
+    return code
+
 try:
-    exec(compile(_studio_code, '/workspace/main.py', 'exec'), {'__name__': '__main__', '__file__': '/workspace/main.py'})
+    _studio_compiled = compile(_studio_code, '/workspace/main.py', 'exec')
+    _byte_check_indentation(_studio_code, '/workspace/main.py')
+    _studio_machinery.SourceFileLoader.source_to_code = _studio_checked_source
+    exec(_studio_compiled, {'__name__': '__main__', '__file__': '/workspace/main.py'})
 except BaseException as _studio_error:
     _studio_report_error(_studio_error)
+finally:
+    _studio_machinery.SourceFileLoader.source_to_code = _studio_original_loader
 `);
       flush(); reportPreparedInput(true); send('run_complete');
     } catch (error) { flush(); reportPreparedInput(true); send('run_error', {message: String(error)}); }

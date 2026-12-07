@@ -141,6 +141,11 @@
   <path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
   <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
   <path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+</symbol><symbol id="icon-help-circle" viewBox="0 0 24 24">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+  <path d="M12 16v.01" />
+  <path d="M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483" />
 </symbol></svg>
 <header class="topbar">
   <div class="brand"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="currentColor"><rect x="4" y="15" width="9" height="9" rx="2"/><rect x="15" y="4" width="7" height="7" rx="1.6"/><rect x="6" y="28" width="6" height="6" rx="1.4"/><path fill-rule="evenodd" d="M20 16h21c8.4 0 13.5 4.9 13.5 12 0 4-2.2 7.2-5.2 8.9C54 38.7 57 42.4 57 48c0 7.4-5.6 12-14.7 12H18V35h-4v-7h6V16Zm9 8v9h10.3c3.2 0 5.1-1.6 5.1-4.5S42.5 24 39.3 24H29Zm0 17v11h11.7c3.8 0 5.9-2 5.9-5.5S44.5 41 40.7 41H29Z"/></g></svg><span>BYTE</span></div>
@@ -195,7 +200,7 @@
 </main>
 <div id="workbench" class="workbench" hidden>
   <div class="tool-rail" role="group" data-label="workspaceTools" aria-label="Действия редактора">
-    <div class="quick-files" hidden><button id="quickOpen" class="icon-button" data-title="openFile" aria-label="Открыть файл"><svg class="icon" aria-hidden="true"><use href="#icon-folder-open"></use></svg></button><button id="quickSave" class="icon-button" data-title="download" aria-label="Скачать файл"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg></button></div><div class="top-controls"><button id="toggleLayout" class="icon-button" data-title="dockBottom" aria-label="Переместить консоль вниз" aria-controls="console"><svg class="icon" aria-hidden="true"><use href="#icon-layout-bottombar"></use></svg></button><button id="settingsButton" class="icon-button" aria-expanded="false" aria-controls="settingsPanel" aria-label="Настройки" data-title="settings" title="Настройки"><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg></button></div>
+    <div class="quick-files" hidden><button id="quickOpen" class="icon-button" data-title="openFile" aria-label="Открыть файл"><svg class="icon" aria-hidden="true"><use href="#icon-folder-open"></use></svg></button><button id="quickSave" class="icon-button" data-title="download" aria-label="Скачать файл"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg></button></div><div class="top-controls"><button id="toggleLayout" class="icon-button" data-title="dockBottom" aria-label="Переместить консоль вниз" aria-controls="console"><svg class="icon" aria-hidden="true"><use href="#icon-layout-bottombar"></use></svg></button><button id="helpButton" class="icon-button" type="button" data-title="helpTitle" aria-label="Справка" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-help-circle"></use></svg></button><button id="settingsButton" class="icon-button" aria-expanded="false" aria-controls="settingsPanel" aria-label="Настройки" data-title="settings" title="Настройки"><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg></button></div>
   </div>
 <main id="workspace" class="workspace right">
   <section class="editor-pane" aria-label="Python editor"><div class="pane-bar"><div class="file-controls"><div id="fileTabs" class="file-tabs" aria-label="Файлы проекта"></div><button id="addFile" class="icon-button" type="button" aria-label="Добавить файл" title="Добавить файл"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></button><button id="renameFile" class="icon-button" type="button" aria-label="Переименовать файл" title="Переименовать файл"><svg class="icon" aria-hidden="true"><use href="#icon-pencil"></use></svg></button><button id="deleteFile" class="icon-button" type="button" aria-label="Удалить файл" title="Удалить файл"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button></div><div class="editor-actions"><button id="formatCode" class="icon-button" type="button" data-title="formatCode" aria-label="Форматировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-align-left-2"></use></svg></button><button id="copyCode" class="icon-button" type="button" data-title="copyCode" aria-label="Копировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg></button><button id="run" class="run" aria-keyshortcuts="Control+Enter Meta+Enter" disabled><svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg><span data-i18n="run">Запустить</span></button><button id="stop" class="stop" hidden><svg class="icon" aria-hidden="true"><use href="#icon-player-stop"></use></svg> <span data-i18n="stop">Остановить</span></button></div></div><div id="editor"></div></section>
@@ -244,6 +249,12 @@
           <textarea id="inputData" spellcheck="false" aria-describedby="inputHelp inputCount"></textarea>
           <p id="inputHelp" data-i18n="inputHelp">Пустые строки тоже передаются в input().</p>
           <button id="lastInputRow" type="button" class="last-input-row" hidden><span id="lastInputLabel"></span><code id="lastInputValue"></code></button>
+          <label class="expected-toggle"><input id="expectedEnabled" type="checkbox"><span data-i18n="enableExpected">Проверять ответ</span></label>
+          <div id="expectedArea" class="expected-area" hidden>
+            <label for="expectedData" data-i18n="expectedLabel">Ожидаемый ответ</label>
+            <textarea id="expectedData" rows="2" spellcheck="false" aria-describedby="expectedHelp"></textarea>
+            <p id="expectedHelp" data-i18n="expectedHelp">Пустое поле — пустой вывод. Пробелы важны; последний перенос строки не учитывается.</p>
+          </div>
         </div>
       </div>
       <div class="output-panel">
@@ -388,6 +399,16 @@
     </section>
   </div>
 </aside>
+<dialog id="helpDialog" class="project-dialog help-dialog" aria-labelledby="helpTitle">
+  <div class="help-head"><h2 id="helpTitle" data-i18n="helpTitle">Справка</h2><button id="closeHelp" type="button" class="icon-button" data-title="close" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#icon-x"></use></svg></button></div>
+  <p class="help-intro" data-i18n="helpIntro">Коротко о главном</p>
+  <div class="help-list">
+    <section><strong data-i18n="helpRunTitle">Запуск программы</strong><p data-i18n="helpRunText">Нажми «Запустить» или используй сочетание клавиш.</p><kbd id="helpRunShortcut">Ctrl + Enter</kbd></section>
+    <section><strong data-i18n="helpTestsTitle">Тесты с входными данными</strong><p data-i18n="helpTestsText">Вводи каждый ответ с новой строки. Добавляй тесты кнопкой «+» и запускай их вместе.</p></section>
+    <section><strong data-i18n="helpExpectedTitle">Проверка ответа</strong><p data-i18n="helpExpectedText">Включи проверку и укажи ожидаемый вывод. Редактор покажет, совпал ли ответ.</p></section>
+    <section><strong data-i18n="helpToolsTitle">Действия с кодом</strong><p data-i18n="helpToolsText">Кнопки над редактором форматируют и копируют код. Проекты сохраняются в этом браузере.</p></section>
+  </div>
+</dialog>
 <dialog id="projectDialog" class="project-dialog" aria-labelledby="projectDialogTitle">
   <form method="dialog" id="projectForm">
     <h2 id="projectDialogTitle" data-i18n="newProject">Новый проект</h2>
