@@ -203,7 +203,7 @@
     <div class="quick-files" hidden><button id="quickOpen" class="icon-button" data-title="openFile" aria-label="Открыть файл"><svg class="icon" aria-hidden="true"><use href="#icon-folder-open"></use></svg></button><button id="quickSave" class="icon-button" data-title="download" aria-label="Скачать файл"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg></button></div><div class="top-controls"><button id="toggleLayout" class="icon-button" data-title="dockBottom" aria-label="Переместить консоль вниз" aria-controls="console"><svg class="icon" aria-hidden="true"><use href="#icon-layout-bottombar"></use></svg></button><button id="helpButton" class="icon-button" type="button" data-title="helpTitle" aria-label="Справка" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-help-circle"></use></svg></button><button id="settingsButton" class="icon-button" aria-expanded="false" aria-controls="settingsPanel" aria-label="Настройки" data-title="settings" title="Настройки"><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg></button></div>
   </div>
 <main id="workspace" class="workspace right">
-  <section class="editor-pane" aria-label="Python editor"><div class="pane-bar"><div class="file-controls"><div id="fileTabs" class="file-tabs" aria-label="Файлы проекта"></div><button id="addFile" class="icon-button" type="button" aria-label="Добавить файл" title="Добавить файл"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></button><button id="renameFile" class="icon-button" type="button" aria-label="Переименовать файл" title="Переименовать файл"><svg class="icon" aria-hidden="true"><use href="#icon-pencil"></use></svg></button><button id="deleteFile" class="icon-button" type="button" aria-label="Удалить файл" title="Удалить файл"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button></div><div class="editor-actions"><button id="formatCode" class="icon-button" type="button" data-title="formatCode" aria-label="Форматировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-align-left-2"></use></svg></button><button id="copyCode" class="icon-button" type="button" data-title="copyCode" aria-label="Копировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg></button><button id="run" class="run" aria-keyshortcuts="Control+Enter Meta+Enter" disabled><svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg><span data-i18n="run">Запустить</span></button><button id="stop" class="stop" hidden><svg class="icon" aria-hidden="true"><use href="#icon-player-stop"></use></svg> <span data-i18n="stop">Остановить</span></button></div></div><div id="editor"></div></section>
+  <section class="editor-pane" aria-label="Python editor"><div class="pane-bar"><div class="file-controls"><div id="fileTabs" class="file-tabs" aria-label="Файлы проекта"></div><button id="addFile" class="icon-button" type="button" data-title="addFile" aria-label="Добавить файл"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></button><button id="renameFile" class="icon-button" type="button" data-title="renameFile" aria-label="Переименовать файл"><svg class="icon" aria-hidden="true"><use href="#icon-pencil"></use></svg></button><button id="deleteFile" class="icon-button" type="button" data-title="deleteFile" aria-label="Удалить файл"><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg></button></div><div class="editor-actions"><button id="formatCode" class="icon-button" type="button" data-title="formatCode" aria-label="Форматировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-align-left-2"></use></svg></button><button id="copyCode" class="icon-button" type="button" data-title="copyCode" aria-label="Копировать код" disabled><svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg></button><button id="run" class="run" aria-keyshortcuts="Control+Enter Meta+Enter" disabled><svg class="icon" aria-hidden="true"><use href="#icon-player-play"></use></svg><span data-i18n="run">Запустить</span></button><button id="stop" class="stop" hidden><svg class="icon" aria-hidden="true"><use href="#icon-player-stop"></use></svg> <span data-i18n="stop">Остановить</span></button></div></div><div id="editor"></div></section>
   <div id="splitter" class="splitter" role="separator" tabindex="0" data-label="resizeConsole" aria-label="Размер консоли" aria-controls="console" aria-orientation="vertical"></div>
   <section id="console" class="console" data-label="console" aria-label="Консоль">
     <div class="console-bar">
@@ -242,6 +242,7 @@
               <div class="test-actions-menu">
                 <button id="clearInput" type="button" data-i18n="clearCurrentTest">Очистить этот тест</button>
                 <button id="clearAllInputs" type="button" data-i18n="clearAllTests">Очистить все тесты</button>
+                <button id="resetInputSets" type="button" data-i18n="resetTests">Сбросить к стандарту (2 теста)</button>
                 <button id="deleteInputSet" type="button" data-i18n="deleteTest">Удалить этот тест</button>
               </div>
             </details>
@@ -273,6 +274,7 @@
           </div>
           <button id="errorLine" class="error-line" hidden></button>
           <pre id="outputText"></pre>
+          <div id="outputDiff" class="output-diff" hidden></div>
           <div id="batchResults" class="batch-results"></div>
         </div>
         <form id="inputForm" hidden>
@@ -420,6 +422,19 @@
     </div>
   </form>
 </dialog>
+<dialog id="fileDialog" class="project-dialog" aria-labelledby="fileDialogTitle">
+  <form method="dialog" id="fileForm" novalidate>
+    <h2 id="fileDialogTitle" data-i18n="addFile">Добавить файл</h2>
+    <label for="fileNameInput" data-i18n="fileNameLabel">Имя файла Python</label>
+    <input id="fileNameInput" maxlength="63" autocomplete="off" spellcheck="false" placeholder="helper.py" aria-describedby="fileNameHint fileNameError" autofocus>
+    <p id="fileNameHint" class="dialog-hint" data-i18n="fileNameHint">Латинские буквы, цифры и _, заканчивается на .py. Например: helper.py</p>
+    <p id="fileNameError" class="dialog-error" role="alert" hidden></p>
+    <div class="project-dialog-actions">
+      <button id="cancelFileDialog" type="button" data-i18n="cancelProject">Отмена</button>
+      <button id="saveFileName" class="dashboard-primary" type="submit" data-i18n="createFile">Создать</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="testConfirmDialog" class="project-dialog test-confirm-dialog" aria-labelledby="testConfirmTitle" aria-describedby="testConfirmDescription">
   <form method="dialog">
     <h2 id="testConfirmTitle"></h2>
@@ -441,6 +456,7 @@
     </div>
     <button class="project-open" type="button">
       <strong class="project-name"></strong>
+      <span class="project-meta" hidden></span>
       <span class="project-card-footer">
         <time class="project-date"></time>
         <span class="project-open-label"><span data-i18n="openProject">Открыть</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg></span>
@@ -464,6 +480,7 @@
     <button class="batch-error-line error-line" type="button" hidden></button>
     <p class="batch-result-empty" data-i18n="noOutput" hidden></p>
     <pre></pre>
+    <div class="batch-diff output-diff" hidden></div>
   </section>
 </template>
 <div id="toolbarTooltip" class="toolbar-tooltip" aria-hidden="true" hidden></div>

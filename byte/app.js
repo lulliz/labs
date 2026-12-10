@@ -1534,7 +1534,7 @@ var Facet = class _Facet {
   from(field, get) {
     if (!get)
       get = (x) => x;
-    return this.compute([field], (state2) => get(state2.field(field)));
+    return this.compute([field], (state) => get(state.field(field)));
   }
 };
 function sameArray(a, b) {
@@ -1563,34 +1563,34 @@ var FacetProvider = class {
         depAddrs.push(addresses[dep.id]);
     }
     return {
-      create(state2) {
-        state2.values[idx] = getter(state2);
+      create(state) {
+        state.values[idx] = getter(state);
         return 1;
       },
-      update(state2, tr) {
-        if (depDoc && tr.docChanged || depSel && (tr.docChanged || tr.selection) || ensureAll(state2, depAddrs)) {
-          let newVal = getter(state2);
-          if (multi ? !compareArray(newVal, state2.values[idx], compare2) : !compare2(newVal, state2.values[idx])) {
-            state2.values[idx] = newVal;
+      update(state, tr) {
+        if (depDoc && tr.docChanged || depSel && (tr.docChanged || tr.selection) || ensureAll(state, depAddrs)) {
+          let newVal = getter(state);
+          if (multi ? !compareArray(newVal, state.values[idx], compare2) : !compare2(newVal, state.values[idx])) {
+            state.values[idx] = newVal;
             return 1;
           }
         }
         return 0;
       },
-      reconfigure: (state2, oldState) => {
+      reconfigure: (state, oldState) => {
         let newVal, oldAddr = oldState.config.address[id2];
         if (oldAddr != null) {
           let oldVal = getAddr(oldState, oldAddr);
           if (this.dependencies.every((dep) => {
-            return dep instanceof Facet ? oldState.facet(dep) === state2.facet(dep) : dep instanceof StateField ? oldState.field(dep, false) == state2.field(dep, false) : true;
-          }) || (multi ? compareArray(newVal = getter(state2), oldVal, compare2) : compare2(newVal = getter(state2), oldVal))) {
-            state2.values[idx] = oldVal;
+            return dep instanceof Facet ? oldState.facet(dep) === state.facet(dep) : dep instanceof StateField ? oldState.field(dep, false) == state.field(dep, false) : true;
+          }) || (multi ? compareArray(newVal = getter(state), oldVal, compare2) : compare2(newVal = getter(state), oldVal))) {
+            state.values[idx] = oldVal;
             return 0;
           }
         } else {
-          newVal = getter(state2);
+          newVal = getter(state);
         }
-        state2.values[idx] = newVal;
+        state.values[idx] = newVal;
         return 1;
       }
     };
@@ -1604,10 +1604,10 @@ function compareArray(a, b, compare2) {
       return false;
   return true;
 }
-function ensureAll(state2, addrs) {
+function ensureAll(state, addrs) {
   let changed = false;
   for (let addr of addrs)
-    if (ensureAddr(state2, addr) & 1)
+    if (ensureAddr(state, addr) & 1)
       changed = true;
   return changed;
 }
@@ -1616,10 +1616,10 @@ function dynamicFacetSlot(addresses, facet, providers) {
   let providerTypes = providers.map((p) => p.type);
   let dynamic = providerAddrs.filter((p) => !(p & 1));
   let idx = addresses[facet.id] >> 1;
-  function get(state2) {
+  function get(state) {
     let values = [];
     for (let i = 0; i < providerAddrs.length; i++) {
-      let value = getAddr(state2, providerAddrs[i]);
+      let value = getAddr(state, providerAddrs[i]);
       if (providerTypes[i] == 2)
         for (let val of value)
           values.push(val);
@@ -1629,34 +1629,34 @@ function dynamicFacetSlot(addresses, facet, providers) {
     return facet.combine(values);
   }
   return {
-    create(state2) {
+    create(state) {
       for (let addr of providerAddrs)
-        ensureAddr(state2, addr);
-      state2.values[idx] = get(state2);
+        ensureAddr(state, addr);
+      state.values[idx] = get(state);
       return 1;
     },
-    update(state2, tr) {
-      if (!ensureAll(state2, dynamic))
+    update(state, tr) {
+      if (!ensureAll(state, dynamic))
         return 0;
-      let value = get(state2);
-      if (facet.compare(value, state2.values[idx]))
+      let value = get(state);
+      if (facet.compare(value, state.values[idx]))
         return 0;
-      state2.values[idx] = value;
+      state.values[idx] = value;
       return 1;
     },
-    reconfigure(state2, oldState) {
-      let depChanged = ensureAll(state2, providerAddrs);
+    reconfigure(state, oldState) {
+      let depChanged = ensureAll(state, providerAddrs);
       let oldProviders = oldState.config.facets[facet.id], oldValue = oldState.facet(facet);
       if (oldProviders && !depChanged && sameArray(providers, oldProviders)) {
-        state2.values[idx] = oldValue;
+        state.values[idx] = oldValue;
         return 0;
       }
-      let value = get(state2);
+      let value = get(state);
       if (facet.compare(value, oldValue)) {
-        state2.values[idx] = oldValue;
+        state.values[idx] = oldValue;
         return 0;
       }
-      state2.values[idx] = value;
+      state.values[idx] = value;
       return 1;
     }
   };
@@ -1680,9 +1680,9 @@ var StateField = class _StateField {
       field.provides = config3.provide(field);
     return field;
   }
-  create(state2) {
-    let init2 = state2.facet(initField).find((i) => i.field == this);
-    return ((init2 === null || init2 === void 0 ? void 0 : init2.create) || this.createF)(state2);
+  create(state) {
+    let init2 = state.facet(initField).find((i) => i.field == this);
+    return ((init2 === null || init2 === void 0 ? void 0 : init2.create) || this.createF)(state);
   }
   /**
   @internal
@@ -1690,29 +1690,29 @@ var StateField = class _StateField {
   slot(addresses) {
     let idx = addresses[this.id] >> 1;
     return {
-      create: (state2) => {
-        state2.values[idx] = this.create(state2);
+      create: (state) => {
+        state.values[idx] = this.create(state);
         return 1;
       },
-      update: (state2, tr) => {
-        let oldVal = state2.values[idx];
+      update: (state, tr) => {
+        let oldVal = state.values[idx];
         let value = this.updateF(oldVal, tr);
         if (this.compareF(oldVal, value))
           return 0;
-        state2.values[idx] = value;
+        state.values[idx] = value;
         return 1;
       },
-      reconfigure: (state2, oldState) => {
-        let init2 = state2.facet(initField), oldInit = oldState.facet(initField), reInit;
+      reconfigure: (state, oldState) => {
+        let init2 = state.facet(initField), oldInit = oldState.facet(initField), reInit;
         if ((reInit = init2.find((i) => i.field == this)) && reInit != oldInit.find((i) => i.field == this)) {
-          state2.values[idx] = reInit.create(state2);
+          state.values[idx] = reInit.create(state);
           return 1;
         }
         if (oldState.config.address[this.id] != null) {
-          state2.values[idx] = oldState.field(this);
+          state.values[idx] = oldState.field(this);
           return 0;
         }
-        state2.values[idx] = this.create(state2);
+        state.values[idx] = this.create(state);
         return 1;
       }
     };
@@ -1789,8 +1789,8 @@ var Compartment = class _Compartment {
   Get the current content of the compartment in the state, or
   `undefined` if it isn't present.
   */
-  get(state2) {
-    return state2.config.compartments.get(this);
+  get(state) {
+    return state.config.compartments.get(this);
   }
 };
 var CompartmentInstance = class {
@@ -1912,21 +1912,21 @@ function flatten(extension, compartments, newCompartments) {
   inner(extension, Prec_.default);
   return result.reduce((a, b) => a.concat(b));
 }
-function ensureAddr(state2, addr) {
+function ensureAddr(state, addr) {
   if (addr & 1)
     return 2;
   let idx = addr >> 1;
-  let status = state2.status[idx];
+  let status = state.status[idx];
   if (status == 4)
     throw new Error("Cyclic dependency between fields and/or facets");
   if (status & 2)
     return status;
-  state2.status[idx] = 4;
-  let changed = state2.computeSlot(state2, state2.config.dynamicSlots[idx]);
-  return state2.status[idx] = 2 | changed;
+  state.status[idx] = 4;
+  let changed = state.computeSlot(state, state.config.dynamicSlots[idx]);
+  return state.status[idx] = 2 | changed;
 }
-function getAddr(state2, addr) {
-  return addr & 1 ? state2.config.staticValues[addr >> 1] : state2.values[addr >> 1];
+function getAddr(state, addr) {
+  return addr & 1 ? state.config.staticValues[addr >> 1] : state.values[addr >> 1];
 }
 var languageData = /* @__PURE__ */ Facet.define();
 var allowMultipleSelections = /* @__PURE__ */ Facet.define({
@@ -2161,35 +2161,35 @@ function mergeTransaction(a, b, sequential) {
     scrollIntoView: a.scrollIntoView || b.scrollIntoView
   };
 }
-function resolveTransactionInner(state2, spec, docSize) {
+function resolveTransactionInner(state, spec, docSize) {
   let sel = spec.selection, annotations = asArray(spec.annotations);
   if (spec.userEvent)
     annotations = annotations.concat(Transaction.userEvent.of(spec.userEvent));
   return {
-    changes: spec.changes instanceof ChangeSet ? spec.changes : ChangeSet.of(spec.changes || [], docSize, state2.facet(lineSeparator)),
+    changes: spec.changes instanceof ChangeSet ? spec.changes : ChangeSet.of(spec.changes || [], docSize, state.facet(lineSeparator)),
     selection: sel && (sel instanceof EditorSelection ? sel : EditorSelection.single(sel.anchor, sel.head)),
     effects: asArray(spec.effects),
     annotations,
     scrollIntoView: !!spec.scrollIntoView
   };
 }
-function resolveTransaction(state2, specs, filter) {
-  let s = resolveTransactionInner(state2, specs.length ? specs[0] : {}, state2.doc.length);
+function resolveTransaction(state, specs, filter) {
+  let s = resolveTransactionInner(state, specs.length ? specs[0] : {}, state.doc.length);
   if (specs.length && specs[0].filter === false)
     filter = false;
   for (let i = 1; i < specs.length; i++) {
     if (specs[i].filter === false)
       filter = false;
     let seq = !!specs[i].sequential;
-    s = mergeTransaction(s, resolveTransactionInner(state2, specs[i], seq ? s.changes.newLength : state2.doc.length), seq);
+    s = mergeTransaction(s, resolveTransactionInner(state, specs[i], seq ? s.changes.newLength : state.doc.length), seq);
   }
-  let tr = Transaction.create(state2, s.changes, s.selection, s.effects, s.annotations, s.scrollIntoView);
+  let tr = Transaction.create(state, s.changes, s.selection, s.effects, s.annotations, s.scrollIntoView);
   return extendTransaction(filter ? filterTransaction(tr) : tr);
 }
 function filterTransaction(tr) {
-  let state2 = tr.startState;
+  let state = tr.startState;
   let result = true;
-  for (let filter of state2.facet(changeFilter)) {
+  for (let filter of state.facet(changeFilter)) {
     let value = filter(tr);
     if (value === false) {
       result = false;
@@ -2202,15 +2202,15 @@ function filterTransaction(tr) {
     let changes, back;
     if (result === false) {
       back = tr.changes.invertedDesc;
-      changes = ChangeSet.empty(state2.doc.length);
+      changes = ChangeSet.empty(state.doc.length);
     } else {
       let filtered = tr.changes.filter(result);
       changes = filtered.changes;
       back = filtered.filtered.mapDesc(filtered.changes).invertedDesc;
     }
-    tr = Transaction.create(state2, changes, tr.selection && tr.selection.map(back), StateEffect.mapEffects(tr.effects, back), tr.annotations, tr.scrollIntoView);
+    tr = Transaction.create(state, changes, tr.selection && tr.selection.map(back), StateEffect.mapEffects(tr.effects, back), tr.annotations, tr.scrollIntoView);
   }
-  let filters = state2.facet(transactionFilter);
+  let filters = state.facet(transactionFilter);
   for (let i = filters.length - 1; i >= 0; i--) {
     let filtered = filters[i](tr);
     if (filtered instanceof Transaction)
@@ -2218,18 +2218,18 @@ function filterTransaction(tr) {
     else if (Array.isArray(filtered) && filtered.length == 1 && filtered[0] instanceof Transaction)
       tr = filtered[0];
     else
-      tr = resolveTransaction(state2, asArray(filtered), false);
+      tr = resolveTransaction(state, asArray(filtered), false);
   }
   return tr;
 }
 function extendTransaction(tr) {
-  let state2 = tr.startState, extenders = state2.facet(transactionExtender), spec = tr;
+  let state = tr.startState, extenders = state.facet(transactionExtender), spec = tr;
   for (let i = extenders.length - 1; i >= 0; i--) {
     let extension = extenders[i](tr);
     if (extension && Object.keys(extension).length)
-      spec = mergeTransaction(spec, resolveTransactionInner(state2, extension, tr.changes.newLength), true);
+      spec = mergeTransaction(spec, resolveTransactionInner(state, extension, tr.changes.newLength), true);
   }
-  return spec == tr ? tr : Transaction.create(state2, tr.changes, tr.selection, spec.effects, spec.annotations, spec.scrollIntoView);
+  return spec == tr ? tr : Transaction.create(state, tr.changes, tr.selection, spec.effects, spec.annotations, spec.scrollIntoView);
 }
 var none = [];
 function asArray(value) {
@@ -2335,13 +2335,13 @@ var EditorState = class _EditorState {
     let startValues;
     if (!conf) {
       conf = Configuration.resolve(base2, compartments, this);
-      let intermediateState = new _EditorState(conf, this.doc, this.selection, conf.dynamicSlots.map(() => null), (state2, slot) => slot.reconfigure(state2, this), null);
+      let intermediateState = new _EditorState(conf, this.doc, this.selection, conf.dynamicSlots.map(() => null), (state, slot) => slot.reconfigure(state, this), null);
       startValues = intermediateState.values;
     } else {
       startValues = tr.startState.values.slice();
     }
     let selection = tr.startState.facet(allowMultipleSelections) ? tr.newSelection : tr.newSelection.asSingle();
-    new _EditorState(conf, tr.newDoc, selection, startValues, (state2, slot) => slot.update(state2, tr), tr);
+    new _EditorState(conf, tr.newDoc, selection, startValues, (state, slot) => slot.update(state, tr), tr);
   }
   /**
   Create a [transaction spec](https://codemirror.net/6/docs/ref/#state.TransactionSpec) that
@@ -2454,7 +2454,7 @@ var EditorState = class _EditorState {
       for (let prop in fields) {
         if (Object.prototype.hasOwnProperty.call(json, prop)) {
           let field = fields[prop], value = json[prop];
-          fieldInit.push(field.init((state2) => field.spec.fromJSON(value, state2)));
+          fieldInit.push(field.init((state) => field.spec.fromJSON(value, state)));
         }
       }
     return _EditorState.create({
@@ -2475,7 +2475,7 @@ var EditorState = class _EditorState {
     checkSelection(selection, doc2.length);
     if (!configuration.staticFacet(allowMultipleSelections))
       selection = selection.asSingle();
-    return new _EditorState(configuration, doc2, selection, configuration.dynamicSlots.map(() => null), (state2, slot) => slot.create(state2), null);
+    return new _EditorState(configuration, doc2, selection, configuration.dynamicSlots.map(() => null), (state, slot) => slot.create(state), null);
   }
   /**
   The size (in columns) of a tab in the document, determined by
@@ -3427,7 +3427,7 @@ var StyleModule = class {
   // selectors (after `&` expansion) to compute the final selector.
   constructor(spec, options) {
     this.rules = [];
-    let { finish: finish2 } = options || {};
+    let { finish } = options || {};
     function render(selectors, spec2, target, isKeyframes) {
       let local = [], isAt = /^@(\w+)\b/.exec(selectors[0]), keyframes = isAt && isAt[1] == "keyframes";
       if (isAt && spec2 == null) return target.push(selectors[0] + ";");
@@ -3448,7 +3448,7 @@ var StyleModule = class {
         }
       }
       if (local.length || keyframes) {
-        target.push((finish2 && !isAt && !isKeyframes ? selectors.map(finish2) : selectors).join(", ") + " {" + local.join(" ") + "}");
+        target.push((finish && !isAt && !isKeyframes ? selectors.map(finish) : selectors).join(", ") + " {" + local.join(" ") + "}");
       }
     }
     for (let prop in spec) render(splitSelector(prop), spec[prop], this.rules);
@@ -3835,7 +3835,7 @@ function getScale(elt, rect) {
 }
 function scrollRectIntoView(dom, rect, side, x, y, xMargin, yMargin, ltr) {
   let doc2 = dom.ownerDocument, win = doc2.defaultView || window;
-  for (let cur2 = dom, stop2 = false; cur2 && !stop2; ) {
+  for (let cur2 = dom, stop = false; cur2 && !stop; ) {
     if (cur2.nodeType == 1) {
       let bounding, top2 = cur2 == doc2.body;
       let scaleX = 1, scaleY = 1;
@@ -3843,7 +3843,7 @@ function scrollRectIntoView(dom, rect, side, x, y, xMargin, yMargin, ltr) {
         bounding = windowRect(win);
       } else {
         if (/^(fixed|sticky)$/.test(getComputedStyle(cur2).position))
-          stop2 = true;
+          stop = true;
         if (cur2.scrollHeight <= cur2.clientHeight && cur2.scrollWidth <= cur2.clientWidth) {
           cur2 = cur2.assignedSlot || cur2.parentNode;
           continue;
@@ -5936,14 +5936,14 @@ var ScrollTarget = class _ScrollTarget {
   map(changes) {
     return changes.empty ? this : new _ScrollTarget(this.range.map(changes), this.y, this.x, this.yMargin, this.xMargin, this.isSnapshot);
   }
-  clip(state2) {
-    return this.range.to <= state2.doc.length ? this : new _ScrollTarget(EditorSelection.cursor(state2.doc.length), this.y, this.x, this.yMargin, this.xMargin, this.isSnapshot);
+  clip(state) {
+    return this.range.to <= state.doc.length ? this : new _ScrollTarget(EditorSelection.cursor(state.doc.length), this.y, this.x, this.yMargin, this.xMargin, this.isSnapshot);
   }
 };
 var scrollIntoView = /* @__PURE__ */ StateEffect.define({ map: (t3, ch) => t3.map(ch) });
 var setEditContextFormatting = /* @__PURE__ */ StateEffect.define();
-function logException(state2, exception, context) {
-  let handler = state2.facet(exceptionSink);
+function logException(state, exception, context) {
+  let handler = state.facet(exceptionSink);
   if (handler.length)
     handler[0](exception);
   else if (window.onerror && window.onerror(String(exception), context, void 0, void 0, exception)) ;
@@ -6161,9 +6161,9 @@ var ChangedRange = class _ChangedRange {
   }
 };
 var ViewUpdate = class _ViewUpdate {
-  constructor(view, state2, transactions) {
+  constructor(view, state, transactions) {
     this.view = view;
-    this.state = state2;
+    this.state = state;
     this.transactions = transactions;
     this.flags = 0;
     this.startState = view.state;
@@ -6177,8 +6177,8 @@ var ViewUpdate = class _ViewUpdate {
   /**
   @internal
   */
-  static create(view, state2, transactions) {
-    return new _ViewUpdate(view, state2, transactions);
+  static create(view, state, transactions) {
+    return new _ViewUpdate(view, state, transactions);
   }
   /**
   Tells you whether the [viewport](https://codemirror.net/6/docs/ref/#view.EditorView.viewport) or
@@ -6835,9 +6835,9 @@ function touchesComposition(changes, composition) {
     });
   return touched;
 }
-function groupAt(state2, pos, bias = 1) {
-  let categorize = state2.charCategorizer(pos);
-  let line = state2.doc.lineAt(pos), linePos = pos - line.from;
+function groupAt(state, pos, bias = 1) {
+  let categorize = state.charCategorizer(pos);
+  let line = state.doc.lineAt(pos), linePos = pos - line.from;
   if (line.length == 0)
     return EditorSelection.cursor(pos);
   if (linePos == 0)
@@ -7215,10 +7215,10 @@ function skipAtoms(view, oldPos, pos) {
 }
 var LineBreakPlaceholder = "\uFFFF";
 var DOMReader = class {
-  constructor(points, state2) {
+  constructor(points, state) {
     this.points = points;
     this.text = "";
-    this.lineSeparator = state2.facet(EditorState.lineSeparator);
+    this.lineSeparator = state.facet(EditorState.lineSeparator);
   }
   append(text) {
     this.text += text;
@@ -7896,31 +7896,31 @@ function capturePaste(view) {
     doPaste(view, target.value);
   }, 50);
 }
-function textFilter(state2, facet, text) {
-  for (let filter of state2.facet(facet))
-    text = filter(text, state2);
+function textFilter(state, facet, text) {
+  for (let filter of state.facet(facet))
+    text = filter(text, state);
   return text;
 }
 function doPaste(view, input) {
   input = textFilter(view.state, clipboardInputFilter, input);
-  let { state: state2 } = view, changes, i = 1, text = state2.toText(input);
-  let byLine = text.lines == state2.selection.ranges.length;
-  let linewise = lastLinewiseCopy != null && state2.selection.ranges.every((r) => r.empty) && lastLinewiseCopy == text.toString();
+  let { state } = view, changes, i = 1, text = state.toText(input);
+  let byLine = text.lines == state.selection.ranges.length;
+  let linewise = lastLinewiseCopy != null && state.selection.ranges.every((r) => r.empty) && lastLinewiseCopy == text.toString();
   if (linewise) {
     let lastLine = -1;
-    changes = state2.changeByRange((range) => {
-      let line = state2.doc.lineAt(range.from);
+    changes = state.changeByRange((range) => {
+      let line = state.doc.lineAt(range.from);
       if (line.from == lastLine)
         return { range };
       lastLine = line.from;
-      let insert2 = state2.toText((byLine ? text.line(i++).text : input) + state2.lineBreak);
+      let insert2 = state.toText((byLine ? text.line(i++).text : input) + state.lineBreak);
       return {
         changes: { from: line.from, insert: insert2 },
         range: EditorSelection.cursor(range.from + insert2.length)
       };
     });
   } else if (byLine) {
-    changes = state2.changeByRange((range) => {
+    changes = state.changeByRange((range) => {
       let line = text.line(i++);
       return {
         changes: { from: range.from, to: range.to, insert: line.text },
@@ -7928,7 +7928,7 @@ function doPaste(view, input) {
       };
     });
   } else {
-    changes = state2.replaceSelection(text);
+    changes = state.replaceSelection(text);
   }
   view.dispatch(changes, {
     userEvent: "input.paste",
@@ -8169,26 +8169,26 @@ function captureCopy(view, text) {
     view.focus();
   }, 50);
 }
-function copiedRange(state2) {
+function copiedRange(state) {
   let content2 = [], ranges = [], linewise = false;
-  for (let range of state2.selection.ranges)
+  for (let range of state.selection.ranges)
     if (!range.empty) {
-      content2.push(state2.sliceDoc(range.from, range.to));
+      content2.push(state.sliceDoc(range.from, range.to));
       ranges.push(range);
     }
   if (!content2.length) {
     let upto = -1;
-    for (let { from } of state2.selection.ranges) {
-      let line = state2.doc.lineAt(from);
+    for (let { from } of state.selection.ranges) {
+      let line = state.doc.lineAt(from);
       if (line.number > upto) {
         content2.push(line.text);
-        ranges.push({ from: line.from, to: Math.min(state2.doc.length, line.to + 1) });
+        ranges.push({ from: line.from, to: Math.min(state.doc.length, line.to + 1) });
       }
       upto = line.number;
     }
     linewise = true;
   }
-  return { text: textFilter(state2, clipboardOutputFilter, content2.join(state2.lineBreak)), ranges, linewise };
+  return { text: textFilter(state, clipboardOutputFilter, content2.join(state.lineBreak)), ranges, linewise };
 }
 var lastLinewiseCopy = null;
 handlers.copy = handlers.cut = (view, event) => {
@@ -8213,14 +8213,14 @@ handlers.copy = handlers.cut = (view, event) => {
   }
 };
 var isFocusChange = /* @__PURE__ */ Annotation.define();
-function focusChangeTransaction(state2, focus) {
+function focusChangeTransaction(state, focus) {
   let effects = [];
-  for (let getEffect of state2.facet(focusChangeEffect)) {
-    let effect = getEffect(state2, focus);
+  for (let getEffect of state.facet(focusChangeEffect)) {
+    let effect = getEffect(state, focus);
     if (effect)
       effects.push(effect);
   }
-  return effects.length ? state2.update({ effects, annotations: isFocusChange.of(true) }) : null;
+  return effects.length ? state.update({ effects, annotations: isFocusChange.of(true) }) : null;
 }
 function updateForFocusChange(view) {
   setTimeout(() => {
@@ -9104,8 +9104,8 @@ var LineGapWidget = class extends WidgetType {
   }
 };
 var ViewState = class {
-  constructor(state2) {
-    this.state = state2;
+  constructor(state) {
+    this.state = state;
     this.pixelViewport = { left: 0, right: window.innerWidth, top: 0, bottom: 0 };
     this.inView = true;
     this.paddingTop = 0;
@@ -9127,10 +9127,10 @@ var ViewState = class {
     this.defaultTextDirection = Direction.LTR;
     this.visibleRanges = [];
     this.mustEnforceCursorAssoc = false;
-    let guessWrapping = state2.facet(contentAttributes).some((v) => typeof v != "function" && v.class == "cm-lineWrapping");
+    let guessWrapping = state.facet(contentAttributes).some((v) => typeof v != "function" && v.class == "cm-lineWrapping");
     this.heightOracle = new HeightOracle(guessWrapping);
-    this.stateDeco = state2.facet(decorations).filter((d) => typeof d != "function");
-    this.heightMap = HeightMap.empty().applyChanges(this.stateDeco, Text.empty, this.heightOracle.setDoc(state2.doc), [new ChangedRange(0, 0, 0, state2.doc.length)]);
+    this.stateDeco = state.facet(decorations).filter((d) => typeof d != "function");
+    this.heightMap = HeightMap.empty().applyChanges(this.stateDeco, Text.empty, this.heightOracle.setDoc(state.doc), [new ChangedRange(0, 0, 0, state.doc.length)]);
     for (let i = 0; i < 2; i++) {
       this.viewport = this.getViewport(0, null);
       if (!this.updateForViewport())
@@ -10518,39 +10518,39 @@ var EditContextManager = class {
     if (update.geometryChanged || update.docChanged || update.selectionSet)
       update.view.requestMeasure(this.measureReq);
   }
-  resetRange(state2) {
-    let { head } = state2.selection.main;
+  resetRange(state) {
+    let { head } = state.selection.main;
     this.from = Math.max(
       0,
       head - 1e4
       /* CxVp.Margin */
     );
     this.to = Math.min(
-      state2.doc.length,
+      state.doc.length,
       head + 1e4
       /* CxVp.Margin */
     );
   }
-  reset(state2) {
-    this.resetRange(state2);
-    this.editContext.updateText(0, this.editContext.text.length, state2.doc.sliceString(this.from, this.to));
-    this.setSelection(state2);
+  reset(state) {
+    this.resetRange(state);
+    this.editContext.updateText(0, this.editContext.text.length, state.doc.sliceString(this.from, this.to));
+    this.setSelection(state);
   }
-  revertPending(state2) {
+  revertPending(state) {
     let pending = this.pendingContextChange;
     this.pendingContextChange = null;
-    this.editContext.updateText(this.toContextPos(pending.from), this.toContextPos(pending.from + pending.insert.length), state2.doc.sliceString(pending.from, pending.to));
+    this.editContext.updateText(this.toContextPos(pending.from), this.toContextPos(pending.from + pending.insert.length), state.doc.sliceString(pending.from, pending.to));
   }
-  setSelection(state2) {
-    let { main } = state2.selection;
+  setSelection(state) {
+    let { main } = state.selection;
     let start = this.toContextPos(Math.max(this.from, Math.min(this.to, main.anchor)));
     let end = this.toContextPos(main.head);
     if (this.editContext.selectionStart != start || this.editContext.selectionEnd != end)
       this.editContext.updateSelection(start, end);
   }
-  rangeIsValid(state2) {
-    let { head } = state2.selection.main;
-    return !(this.from > 0 && head - this.from < 500 || this.to < state2.doc.length && this.to - head < 500 || this.to - this.from > 1e4 * 3);
+  rangeIsValid(state) {
+    let { head } = state.selection.main;
+    return !(this.from > 0 && head - this.from < 500 || this.to < state.doc.length && this.to - head < 500 || this.to - this.from > 1e4 * 3);
   }
   toEditorPos(contextPos, clipLen = this.to - this.from) {
     contextPos = Math.min(contextPos, clipLen);
@@ -10696,14 +10696,14 @@ var EditorView = class _EditorView {
     if (this.updateState != 0)
       throw new Error("Calls to EditorView.update are not allowed while an update is in progress");
     let redrawn = false, attrsChanged = false, update;
-    let state2 = this.state;
+    let state = this.state;
     for (let tr of transactions) {
-      if (tr.startState != state2)
+      if (tr.startState != state)
         throw new RangeError("Trying to update state with a transaction that doesn't start from the previous state.");
-      state2 = tr.state;
+      state = tr.state;
     }
     if (this.destroyed) {
-      this.viewState.state = state2;
+      this.viewState.state = state;
       return;
     }
     let focus = this.hasFocus, focusFlag = 0, dispatchFocus = null;
@@ -10712,7 +10712,7 @@ var EditorView = class _EditorView {
       focusFlag = 1;
     } else if (focus != this.inputState.notifiedFocused) {
       this.inputState.notifiedFocused = focus;
-      dispatchFocus = focusChangeTransaction(state2, focus);
+      dispatchFocus = focusChangeTransaction(state, focus);
       if (!dispatchFocus)
         focusFlag = 1;
     }
@@ -10720,14 +10720,14 @@ var EditorView = class _EditorView {
     if (pendingKey) {
       this.observer.clearDelayedAndroidKey();
       domChange = this.observer.readChange();
-      if (domChange && !this.state.doc.eq(state2.doc) || !this.state.selection.eq(state2.selection))
+      if (domChange && !this.state.doc.eq(state.doc) || !this.state.selection.eq(state.selection))
         domChange = null;
     } else {
       this.observer.clear();
     }
-    if (state2.facet(EditorState.phrases) != this.state.facet(EditorState.phrases))
-      return this.setState(state2);
-    update = ViewUpdate.create(this, state2, transactions);
+    if (state.facet(EditorState.phrases) != this.state.facet(EditorState.phrases))
+      return this.setState(state);
+    update = ViewUpdate.create(this, state, transactions);
     update.flags |= focusFlag;
     let scrollTarget = this.viewState.scrollTarget;
     try {
@@ -11591,8 +11591,8 @@ var handleKeyEvents = /* @__PURE__ */ Prec.default(/* @__PURE__ */ EditorView.do
 }));
 var keymap = /* @__PURE__ */ Facet.define({ enables: handleKeyEvents });
 var Keymaps = /* @__PURE__ */ new WeakMap();
-function getKeymap(state2) {
-  let bindings = state2.facet(keymap);
+function getKeymap(state) {
+  let bindings = state.facet(keymap);
   let map = Keymaps.get(bindings);
   if (!map)
     Keymaps.set(bindings, map = buildKeymap(bindings.reduce((a, b) => a.concat(b), [])));
@@ -11911,8 +11911,8 @@ var LayerView = class {
     if (this.layer.updateOnDocViewUpdate !== false)
       view.requestMeasure(this.measureReq);
   }
-  setOrder(state2) {
-    let pos = 0, order = state2.facet(layerOrder);
+  setOrder(state) {
+    let pos = 0, order = state.facet(layerOrder);
     while (pos < order.length && order[pos] != this.layer)
       pos++;
     this.dom.style.zIndex = String((this.layer.above ? 150 : -1) - pos);
@@ -11988,10 +11988,10 @@ function configChanged(update) {
 var cursorLayer = /* @__PURE__ */ layer({
   above: true,
   markers(view) {
-    let { state: state2 } = view, conf = state2.facet(selectionConfig);
+    let { state } = view, conf = state.facet(selectionConfig);
     let cursors = [];
-    for (let r of state2.selection.ranges) {
-      let prim = r == state2.selection.main;
+    for (let r of state.selection.ranges) {
+      let prim = r == state.selection.main;
       if (r.empty || conf.drawRangeCursor) {
         let className = prim ? "cm-cursor cm-cursor-primary" : "cm-cursor cm-cursor-secondary";
         let cursor = r.empty ? r : EditorSelection.cursor(r.head, r.head > r.anchor ? -1 : 1);
@@ -12014,8 +12014,8 @@ var cursorLayer = /* @__PURE__ */ layer({
   },
   class: "cm-cursorLayer"
 });
-function setBlinkRate(state2, dom) {
-  dom.style.animationDuration = state2.facet(selectionConfig).cursorBlinkRate + "ms";
+function setBlinkRate(state, dom) {
+  dom.style.animationDuration = state.facet(selectionConfig).cursorBlinkRate + "ms";
 }
 var selectionLayer = /* @__PURE__ */ layer({
   above: false,
@@ -12460,25 +12460,25 @@ function placeholder(content2) {
   ] : plugin;
 }
 var MaxOff = 2e3;
-function rectangleFor(state2, a, b) {
+function rectangleFor(state, a, b) {
   let startLine = Math.min(a.line, b.line), endLine = Math.max(a.line, b.line);
   let ranges = [];
   if (a.off > MaxOff || b.off > MaxOff || a.col < 0 || b.col < 0) {
     let startOff = Math.min(a.off, b.off), endOff = Math.max(a.off, b.off);
     for (let i = startLine; i <= endLine; i++) {
-      let line = state2.doc.line(i);
+      let line = state.doc.line(i);
       if (line.length <= endOff)
         ranges.push(EditorSelection.range(line.from + startOff, line.to + endOff));
     }
   } else {
     let startCol = Math.min(a.col, b.col), endCol = Math.max(a.col, b.col);
     for (let i = startLine; i <= endLine; i++) {
-      let line = state2.doc.line(i);
-      let start = findColumn(line.text, startCol, state2.tabSize, true);
+      let line = state.doc.line(i);
+      let start = findColumn(line.text, startCol, state.tabSize, true);
       if (start < 0) {
         ranges.push(EditorSelection.cursor(line.to));
       } else {
-        let end = findColumn(line.text, endCol, state2.tabSize);
+        let end = findColumn(line.text, endCol, state.tabSize);
         ranges.push(EditorSelection.range(line.from + start, line.from + end));
       }
     }
@@ -13461,7 +13461,7 @@ var NumberMarker = class extends GutterMarker {
 function formatNumber(view, number2) {
   return view.state.facet(lineNumberConfig).formatNumber(number2, view.state);
 }
-var lineNumberGutter = /* @__PURE__ */ activeGutters.compute([lineNumberConfig], (state2) => ({
+var lineNumberGutter = /* @__PURE__ */ activeGutters.compute([lineNumberConfig], (state) => ({
   class: "cm-lineNumbers",
   renderEmptyElements: false,
   markers(view) {
@@ -13488,7 +13488,7 @@ var lineNumberGutter = /* @__PURE__ */ activeGutters.compute([lineNumberConfig],
     let max = formatNumber(update.view, maxLineNumber(update.view.state.doc.lines));
     return max == spacer.number ? spacer : new NumberMarker(max);
   },
-  domEventHandlers: state2.facet(lineNumberConfig).domEventHandlers,
+  domEventHandlers: state.facet(lineNumberConfig).domEventHandlers,
   side: "before"
 }));
 function lineNumbers(config3 = {}) {
@@ -13510,10 +13510,10 @@ var activeLineGutterMarker = /* @__PURE__ */ new class extends GutterMarker {
     this.elementClass = "cm-activeLineGutter";
   }
 }();
-var activeLineGutterHighlighter = /* @__PURE__ */ gutterLineClass.compute(["selection"], (state2) => {
+var activeLineGutterHighlighter = /* @__PURE__ */ gutterLineClass.compute(["selection"], (state) => {
   let marks2 = [], last = -1;
-  for (let range of state2.selection.ranges) {
-    let linePos = state2.doc.lineAt(range.head).from;
+  for (let range of state.selection.ranges) {
+    let linePos = state.doc.lineAt(range.head).from;
     if (linePos > last) {
       last = linePos;
       marks2.push(activeLineGutterMarker.range(linePos));
@@ -15952,16 +15952,16 @@ var Language = class {
     this.parser = parser2;
     this.extension = [
       language.of(this),
-      EditorState.languageData.of((state2, pos, side) => {
-        let top2 = topNodeAt(state2, pos, side), data2 = top2.type.prop(languageDataProp);
+      EditorState.languageData.of((state, pos, side) => {
+        let top2 = topNodeAt(state, pos, side), data2 = top2.type.prop(languageDataProp);
         if (!data2)
           return [];
-        let base2 = state2.facet(data2), sub = top2.type.prop(sublanguageProp);
+        let base2 = state.facet(data2), sub = top2.type.prop(sublanguageProp);
         if (sub) {
           let innerNode = top2.resolve(pos - top2.from, side);
           for (let sublang of sub)
-            if (sublang.test(innerNode, state2)) {
-              let data3 = state2.facet(sublang.facet);
+            if (sublang.test(innerNode, state)) {
+              let data3 = state.facet(sublang.facet);
               return sublang.type == "replace" ? data3 : data3.concat(base2);
             }
         }
@@ -15972,18 +15972,18 @@ var Language = class {
   /**
   Query whether this language is active at the given position.
   */
-  isActiveAt(state2, pos, side = -1) {
-    return topNodeAt(state2, pos, side).type.prop(languageDataProp) == this.data;
+  isActiveAt(state, pos, side = -1) {
+    return topNodeAt(state, pos, side).type.prop(languageDataProp) == this.data;
   }
   /**
   Find the document regions that were parsed using this language.
   The returned regions will _include_ any nested languages rooted
   in this language, when those exist.
   */
-  findRegions(state2) {
-    let lang = state2.facet(language);
+  findRegions(state) {
+    let lang = state.facet(language);
     if ((lang === null || lang === void 0 ? void 0 : lang.data) == this.data)
-      return [{ from: 0, to: state2.doc.length }];
+      return [{ from: 0, to: state.doc.length }];
     if (!lang || !lang.allowsNesting)
       return [];
     let result = [];
@@ -16014,7 +16014,7 @@ var Language = class {
           explore(ch, tree.positions[i] + from);
       }
     };
-    explore(syntaxTree(state2), 0);
+    explore(syntaxTree(state), 0);
     return result;
   }
   /**
@@ -16026,8 +16026,8 @@ var Language = class {
   }
 };
 Language.setState = /* @__PURE__ */ StateEffect.define();
-function topNodeAt(state2, pos, side) {
-  let topLang = state2.facet(language), tree = syntaxTree(state2).topNode;
+function topNodeAt(state, pos, side) {
+  let topLang = state.facet(language), tree = syntaxTree(state).topNode;
   if (!topLang || topLang.allowsNesting) {
     for (let node = tree; node; node = node.enter(pos, side, IterMode.ExcludeBuffers))
       if (node.type.isTop)
@@ -16060,8 +16060,8 @@ var LRLanguage = class _LRLanguage extends Language {
     return this.parser.hasWrappers();
   }
 };
-function syntaxTree(state2) {
-  let field = state2.field(Language.state, false);
+function syntaxTree(state) {
+  let field = state.field(Language.state, false);
   return field ? field.tree : Tree.empty;
 }
 var DocInput = class {
@@ -16099,9 +16099,9 @@ var DocInput = class {
 };
 var currentContext = null;
 var ParseContext = class _ParseContext {
-  constructor(parser2, state2, fragments = [], tree, treeLen, viewport, skipped, scheduleOn) {
+  constructor(parser2, state, fragments = [], tree, treeLen, viewport, skipped, scheduleOn) {
     this.parser = parser2;
-    this.state = state2;
+    this.state = state;
     this.fragments = fragments;
     this.tree = tree;
     this.treeLen = treeLen;
@@ -16114,8 +16114,8 @@ var ParseContext = class _ParseContext {
   /**
   @internal
   */
-  static create(parser2, state2, viewport) {
-    return new _ParseContext(parser2, state2, [], Tree.empty, 0, viewport, [], null);
+  static create(parser2, state, viewport) {
+    return new _ParseContext(parser2, state, [], Tree.empty, 0, viewport, [], null);
   }
   startParse() {
     return this.parser.startParse(new DocInput(this.state.doc), this.fragments);
@@ -16317,9 +16317,9 @@ var LanguageState = class _LanguageState {
       newCx.takeTree();
     return new _LanguageState(newCx);
   }
-  static init(state2) {
-    let vpTo = Math.min(3e3, state2.doc.length);
-    let parseState = ParseContext.create(state2.facet(language).parser, state2, { from: 0, to: vpTo });
+  static init(state) {
+    let vpTo = Math.min(3e3, state.doc.length);
+    let parseState = ParseContext.create(state.facet(language).parser, state, { from: 0, to: vpTo });
     if (!parseState.work(20, vpTo))
       parseState.takeTree();
     return new _LanguageState(parseState);
@@ -16383,8 +16383,8 @@ var parseWorker = /* @__PURE__ */ ViewPlugin.fromClass(class ParseWorker {
   scheduleWork() {
     if (this.working)
       return;
-    let { state: state2 } = this.view, field = state2.field(Language.state);
-    if (field.tree != field.context.tree || !field.context.isDone(state2.doc.length))
+    let { state } = this.view, field = state.field(Language.state);
+    if (field.tree != field.context.tree || !field.context.isDone(state.doc.length))
       this.working = requestIdle(this.work);
   }
   work(deadline) {
@@ -16396,14 +16396,14 @@ var parseWorker = /* @__PURE__ */ ViewPlugin.fromClass(class ParseWorker {
     }
     if (this.chunkBudget <= 0)
       return;
-    let { state: state2, viewport: { to: vpTo } } = this.view, field = state2.field(Language.state);
+    let { state, viewport: { to: vpTo } } = this.view, field = state.field(Language.state);
     if (field.tree == field.context.tree && field.context.isDone(
       vpTo + 1e5
       /* Work.MaxParseAhead */
     ))
       return;
     let endTime = Date.now() + Math.min(this.chunkBudget, 100, deadline && !isInputPending ? Math.max(25, deadline.timeRemaining() - 5) : 1e9);
-    let viewportFirst = field.context.treeLen < vpTo && state2.doc.length > vpTo + 1e3;
+    let viewportFirst = field.context.treeLen < vpTo && state.doc.length > vpTo + 1e3;
     let done = field.context.work(() => {
       return isInputPending && isInputPending() || Date.now() > endTime;
     }, vpTo + (viewportFirst ? 0 : 1e5));
@@ -16442,8 +16442,8 @@ var language = /* @__PURE__ */ Facet.define({
   enables: (language2) => [
     Language.state,
     parseWorker,
-    EditorView.contentAttributes.compute([language2], (state2) => {
-      let lang = state2.facet(language2);
+    EditorView.contentAttributes.compute([language2], (state) => {
+      let lang = state.facet(language2);
       return lang && lang.name ? { "data-language": lang.name } : {};
     })
   ]
@@ -16469,12 +16469,12 @@ var indentUnit = /* @__PURE__ */ Facet.define({
     return unit;
   }
 });
-function getIndentUnit(state2) {
-  let unit = state2.facet(indentUnit);
-  return unit.charCodeAt(0) == 9 ? state2.tabSize * unit.length : unit.length;
+function getIndentUnit(state) {
+  let unit = state.facet(indentUnit);
+  return unit.charCodeAt(0) == 9 ? state.tabSize * unit.length : unit.length;
 }
-function indentString(state2, cols) {
-  let result = "", ts = state2.tabSize, ch = state2.facet(indentUnit)[0];
+function indentString(state, cols) {
+  let result = "", ts = state.tabSize, ch = state.facet(indentUnit)[0];
   if (ch == "	") {
     while (cols >= ts) {
       result += "	";
@@ -16501,10 +16501,10 @@ var IndentContext = class {
   /**
   Create an indent context.
   */
-  constructor(state2, options = {}) {
-    this.state = state2;
+  constructor(state, options = {}) {
+    this.state = state;
     this.options = options;
-    this.unit = getIndentUnit(state2);
+    this.unit = getIndentUnit(state);
   }
   /**
   Get a description of the line at the given position, taking
@@ -16728,17 +16728,17 @@ function indentOnInput() {
     let lineStart = doc2.sliceString(line.from, head);
     if (!rules2.some((r) => r.test(lineStart)))
       return tr;
-    let { state: state2 } = tr, last = -1, changes = [];
-    for (let { head: head2 } of state2.selection.ranges) {
-      let line2 = state2.doc.lineAt(head2);
+    let { state } = tr, last = -1, changes = [];
+    for (let { head: head2 } of state.selection.ranges) {
+      let line2 = state.doc.lineAt(head2);
       if (line2.from == last)
         continue;
       last = line2.from;
-      let indent2 = getIndentation(state2, line2.from);
+      let indent2 = getIndentation(state, line2.from);
       if (indent2 == null)
         continue;
       let cur2 = /^\s*/.exec(line2.text)[0];
-      let norm = indentString(state2, indent2);
+      let norm = indentString(state, indent2);
       if (cur2 != norm)
         changes.push({ from: line2.from, to: line2.from + cur2.length, insert: norm });
     }
@@ -16796,9 +16796,9 @@ var fallbackHighlighter = /* @__PURE__ */ Facet.define({
     return values.length ? [values[0]] : null;
   }
 });
-function getHighlighters(state2) {
-  let main = state2.facet(highlighterFacet);
-  return main.length ? main : state2.facet(fallbackHighlighter);
+function getHighlighters(state) {
+  let main = state.facet(highlighterFacet);
+  return main.length ? main : state.facet(fallbackHighlighter);
 }
 function syntaxHighlighting(highlighter, options) {
   let ext = [treeHighlighter], themeType;
@@ -16810,8 +16810,8 @@ function syntaxHighlighting(highlighter, options) {
   if (options === null || options === void 0 ? void 0 : options.fallback)
     ext.push(fallbackHighlighter.of(highlighter));
   else if (themeType)
-    ext.push(highlighterFacet.computeN([EditorView.darkTheme], (state2) => {
-      return state2.facet(EditorView.darkTheme) == (themeType == "dark") ? [highlighter] : [];
+    ext.push(highlighterFacet.computeN([EditorView.darkTheme], (state) => {
+      return state.facet(EditorView.darkTheme) == (themeType == "dark") ? [highlighter] : [];
     }));
   else
     ext.push(highlighterFacet.of(highlighter));
@@ -17000,18 +17000,18 @@ function findHandle(node) {
   let hasHandle = node.type.prop(bracketMatchingHandle);
   return hasHandle ? hasHandle(node.node) : node;
 }
-function matchBrackets(state2, pos, dir, config3 = {}) {
+function matchBrackets(state, pos, dir, config3 = {}) {
   let maxScanDistance = config3.maxScanDistance || DefaultScanDist, brackets = config3.brackets || DefaultBrackets;
-  let tree = syntaxTree(state2), node = tree.resolveInner(pos, dir);
+  let tree = syntaxTree(state), node = tree.resolveInner(pos, dir);
   for (let cur2 = node; cur2; cur2 = cur2.parent) {
     let matches = matchingNodes(cur2.type, dir, brackets);
     if (matches && cur2.from < cur2.to) {
       let handle = findHandle(cur2);
       if (handle && (dir > 0 ? pos >= handle.from && pos < handle.to : pos > handle.from && pos <= handle.to))
-        return matchMarkedBrackets(state2, pos, dir, cur2, handle, matches, brackets);
+        return matchMarkedBrackets(state, pos, dir, cur2, handle, matches, brackets);
     }
   }
-  return matchPlainBrackets(state2, pos, dir, tree, node.type, maxScanDistance, brackets);
+  return matchPlainBrackets(state, pos, dir, tree, node.type, maxScanDistance, brackets);
 }
 function matchMarkedBrackets(_state, _pos, dir, token, handle, matching, brackets) {
   let parent = token.parent, firstToken = { from: handle.from, to: handle.to };
@@ -17039,13 +17039,13 @@ function matchMarkedBrackets(_state, _pos, dir, token, handle, matching, bracket
     } while (dir < 0 ? cursor.prevSibling() : cursor.nextSibling());
   return { start: firstToken, matched: false };
 }
-function matchPlainBrackets(state2, pos, dir, tree, tokenType, maxScanDistance, brackets) {
-  let startCh = dir < 0 ? state2.sliceDoc(pos - 1, pos) : state2.sliceDoc(pos, pos + 1);
+function matchPlainBrackets(state, pos, dir, tree, tokenType, maxScanDistance, brackets) {
+  let startCh = dir < 0 ? state.sliceDoc(pos - 1, pos) : state.sliceDoc(pos, pos + 1);
   let bracket2 = brackets.indexOf(startCh);
   if (bracket2 < 0 || bracket2 % 2 == 0 != dir > 0)
     return null;
   let startToken = { from: dir < 0 ? pos - 1 : pos, to: dir > 0 ? pos + 1 : pos };
-  let iter = state2.doc.iterRange(pos, dir > 0 ? state2.doc.length : 0), depth = 0;
+  let iter = state.doc.iterRange(pos, dir > 0 ? state.doc.length : 0), depth = 0;
   for (let distance = 0; !iter.next().done && distance <= maxScanDistance; ) {
     let text = iter.value;
     if (dir < 0)
@@ -17139,17 +17139,17 @@ var marks = {
 
 // node_modules/@codemirror/commands/dist/index.js
 var toggleComment = (target) => {
-  let { state: state2 } = target, line = state2.doc.lineAt(state2.selection.main.from), config3 = getConfig(target.state, line.from);
+  let { state } = target, line = state.doc.lineAt(state.selection.main.from), config3 = getConfig(target.state, line.from);
   return config3.line ? toggleLineComment(target) : config3.block ? toggleBlockCommentByLine(target) : false;
 };
 function command(f, option) {
-  return ({ state: state2, dispatch }) => {
-    if (state2.readOnly)
+  return ({ state, dispatch }) => {
+    if (state.readOnly)
       return false;
-    let tr = f(option, state2);
+    let tr = f(option, state);
     if (!tr)
       return false;
-    dispatch(state2.update(tr));
+    dispatch(state.update(tr));
     return true;
   };
 }
@@ -17168,14 +17168,14 @@ var toggleBlockCommentByLine = /* @__PURE__ */ command(
   0
   /* CommentOption.Toggle */
 );
-function getConfig(state2, pos) {
-  let data = state2.languageDataAt("commentTokens", pos, 1);
+function getConfig(state, pos) {
+  let data = state.languageDataAt("commentTokens", pos, 1);
   return data.length ? data[0] : {};
 }
 var SearchMargin = 50;
-function findBlockComment(state2, { open, close }, from, to) {
-  let textBefore = state2.sliceDoc(from - SearchMargin, from);
-  let textAfter = state2.sliceDoc(to, to + SearchMargin);
+function findBlockComment(state, { open, close }, from, to) {
+  let textBefore = state.sliceDoc(from - SearchMargin, from);
+  let textAfter = state.sliceDoc(to, to + SearchMargin);
   let spaceBefore = /\s*$/.exec(textBefore)[0].length, spaceAfter = /^\s*/.exec(textAfter)[0].length;
   let beforeOff = textBefore.length - spaceBefore;
   if (textBefore.slice(beforeOff - open.length, beforeOff) == open && textAfter.slice(spaceAfter, spaceAfter + close.length) == close) {
@@ -17186,10 +17186,10 @@ function findBlockComment(state2, { open, close }, from, to) {
   }
   let startText, endText;
   if (to - from <= 2 * SearchMargin) {
-    startText = endText = state2.sliceDoc(from, to);
+    startText = endText = state.sliceDoc(from, to);
   } else {
-    startText = state2.sliceDoc(from, from + SearchMargin);
-    endText = state2.sliceDoc(to - SearchMargin, to);
+    startText = state.sliceDoc(from, from + SearchMargin);
+    endText = state.sliceDoc(to - SearchMargin, to);
   }
   let startSpace = /^\s*/.exec(startText)[0].length, endSpace = /\s*$/.exec(endText)[0].length;
   let endOff = endText.length - endSpace - close.length;
@@ -17207,13 +17207,13 @@ function findBlockComment(state2, { open, close }, from, to) {
   }
   return null;
 }
-function selectedLineRanges(state2) {
+function selectedLineRanges(state) {
   let ranges = [];
-  for (let r of state2.selection.ranges) {
-    let fromLine = state2.doc.lineAt(r.from);
-    let toLine = r.to <= fromLine.to ? fromLine : state2.doc.lineAt(r.to);
+  for (let r of state.selection.ranges) {
+    let fromLine = state.doc.lineAt(r.from);
+    let toLine = r.to <= fromLine.to ? fromLine : state.doc.lineAt(r.to);
     if (toLine.from > fromLine.from && toLine.from == r.to)
-      toLine = r.to == fromLine.to + 1 ? fromLine : state2.doc.lineAt(r.to - 1);
+      toLine = r.to == fromLine.to + 1 ? fromLine : state.doc.lineAt(r.to - 1);
     let last = ranges.length - 1;
     if (last >= 0 && ranges[last].to > fromLine.from)
       ranges[last].to = toLine.to;
@@ -17222,13 +17222,13 @@ function selectedLineRanges(state2) {
   }
   return ranges;
 }
-function changeBlockComment(option, state2, ranges = state2.selection.ranges) {
-  let tokens = ranges.map((r) => getConfig(state2, r.from).block);
+function changeBlockComment(option, state, ranges = state.selection.ranges) {
+  let tokens = ranges.map((r) => getConfig(state, r.from).block);
   if (!tokens.every((c) => c))
     return null;
-  let comments = ranges.map((r, i) => findBlockComment(state2, tokens[i], r.from, r.to));
+  let comments = ranges.map((r, i) => findBlockComment(state, tokens[i], r.from, r.to));
   if (option != 2 && !comments.every((c) => c)) {
-    return { changes: state2.changes(ranges.map((range, i) => {
+    return { changes: state.changes(ranges.map((range, i) => {
       if (comments[i])
         return [];
       return [{ from: range.from, insert: tokens[i].open + " " }, { from: range.to, insert: " " + tokens[i].close }];
@@ -17244,16 +17244,16 @@ function changeBlockComment(option, state2, ranges = state2.selection.ranges) {
   }
   return null;
 }
-function changeLineComment(option, state2, ranges = state2.selection.ranges) {
+function changeLineComment(option, state, ranges = state.selection.ranges) {
   let lines = [];
   let prevLine = -1;
   for (let { from, to } of ranges) {
     let startI = lines.length, minIndent = 1e9;
-    let token = getConfig(state2, from).line;
+    let token = getConfig(state, from).line;
     if (!token)
       continue;
     for (let pos = from; pos <= to; ) {
-      let line = state2.doc.lineAt(pos);
+      let line = state.doc.lineAt(pos);
       if (line.from > prevLine && (from == to || to > line.from)) {
         prevLine = line.from;
         let indent2 = /^\s*/.exec(line.text)[0].length;
@@ -17278,8 +17278,8 @@ function changeLineComment(option, state2, ranges = state2.selection.ranges) {
     for (let { line, token, indent: indent2, empty: empty2, single } of lines)
       if (single || !empty2)
         changes.push({ from: line.from + indent2, insert: token + " " });
-    let changeSet = state2.changes(changes);
-    return { changes: changeSet, selection: state2.selection.map(changeSet, 1) };
+    let changeSet = state.changes(changes);
+    return { changes: changeSet, selection: state.selection.map(changeSet, 1) };
   } else if (option != 1 && lines.some((l) => l.comment >= 0)) {
     let changes = [];
     for (let { line, comment: comment2, token } of lines)
@@ -17313,12 +17313,12 @@ var historyField_ = /* @__PURE__ */ StateField.define({
   create() {
     return HistoryState.empty;
   },
-  update(state2, tr) {
+  update(state, tr) {
     let config3 = tr.state.facet(historyConfig);
     let fromHist = tr.annotation(fromHistory);
     if (fromHist) {
       let item = HistEvent.fromTransaction(tr, fromHist.selection), from = fromHist.side;
-      let other = from == 0 ? state2.undone : state2.done;
+      let other = from == 0 ? state.undone : state.done;
       if (item)
         other = updateBranch(other, other.length, config3.minDepth, item);
       else
@@ -17327,18 +17327,18 @@ var historyField_ = /* @__PURE__ */ StateField.define({
     }
     let isolate = tr.annotation(isolateHistory);
     if (isolate == "full" || isolate == "before")
-      state2 = state2.isolate();
+      state = state.isolate();
     if (tr.annotation(Transaction.addToHistory) === false)
-      return !tr.changes.empty ? state2.addMapping(tr.changes.desc) : state2;
+      return !tr.changes.empty ? state.addMapping(tr.changes.desc) : state;
     let event = HistEvent.fromTransaction(tr);
     let time = tr.annotation(Transaction.time), userEvent = tr.annotation(Transaction.userEvent);
     if (event)
-      state2 = state2.addChanges(event, time, userEvent, config3, tr);
+      state = state.addChanges(event, time, userEvent, config3, tr);
     else if (tr.selection)
-      state2 = state2.addSelection(tr.startState.selection, time, userEvent, config3.newGroupDelay);
+      state = state.addSelection(tr.startState.selection, time, userEvent, config3.newGroupDelay);
     if (isolate == "full" || isolate == "after")
-      state2 = state2.isolate();
-    return state2;
+      state = state.isolate();
+    return state;
   },
   toJSON(value) {
     return { done: value.done.map((e) => e.toJSON()), undone: value.undone.map((e) => e.toJSON()) };
@@ -17363,13 +17363,13 @@ function history2(config3 = {}) {
   ];
 }
 function cmd(side, selection) {
-  return function({ state: state2, dispatch }) {
-    if (!selection && state2.readOnly)
+  return function({ state, dispatch }) {
+    if (!selection && state.readOnly)
       return false;
-    let historyState = state2.field(historyField_, false);
+    let historyState = state.field(historyField_, false);
     if (!historyState)
       return false;
-    let tr = historyState.pop(side, state2, selection);
+    let tr = historyState.pop(side, state, selection);
     if (!tr)
       return false;
     dispatch(tr);
@@ -17521,13 +17521,13 @@ var HistoryState = class _HistoryState {
   addMapping(mapping) {
     return new _HistoryState(addMappingToBranch(this.done, mapping), addMappingToBranch(this.undone, mapping), this.prevTime, this.prevUserEvent);
   }
-  pop(side, state2, onlySelection) {
+  pop(side, state, onlySelection) {
     let branch = side == 0 ? this.done : this.undone;
     if (branch.length == 0)
       return null;
-    let event = branch[branch.length - 1], selection = event.selectionsAfter[0] || state2.selection;
+    let event = branch[branch.length - 1], selection = event.selectionsAfter[0] || state.selection;
     if (onlySelection && event.selectionsAfter.length) {
-      return state2.update({
+      return state.update({
         selection: event.selectionsAfter[event.selectionsAfter.length - 1],
         annotations: fromHistory.of({ side, rest: popSelection(branch), selection }),
         userEvent: side == 0 ? "select.undo" : "select.redo",
@@ -17539,7 +17539,7 @@ var HistoryState = class _HistoryState {
       let rest = branch.length == 1 ? none2 : branch.slice(0, branch.length - 1);
       if (event.mapped)
         rest = addMappingToBranch(rest, event.mapped);
-      return state2.update({
+      return state.update({
         changes: event.changes,
         selection: event.startSelection,
         effects: event.effects,
@@ -17562,14 +17562,14 @@ var historyKeymap = [
 function updateSel(sel, by) {
   return EditorSelection.create(sel.ranges.map(by), sel.mainIndex);
 }
-function setSel(state2, selection) {
-  return state2.update({ selection, scrollIntoView: true, userEvent: "select" });
+function setSel(state, selection) {
+  return state.update({ selection, scrollIntoView: true, userEvent: "select" });
 }
-function moveSel({ state: state2, dispatch }, how) {
-  let selection = updateSel(state2.selection, how);
-  if (selection.eq(state2.selection, true))
+function moveSel({ state, dispatch }, how) {
+  let selection = updateSel(state.selection, how);
+  if (selection.eq(state.selection, true))
     return false;
-  dispatch(setSel(state2, selection));
+  dispatch(setSel(state, selection));
   return true;
 }
 function rangeEnd(range, forward) {
@@ -17589,26 +17589,26 @@ function cursorByGroup(view, forward) {
 var cursorGroupLeft = (view) => cursorByGroup(view, !ltrAtCursor(view));
 var cursorGroupRight = (view) => cursorByGroup(view, ltrAtCursor(view));
 var segmenter = typeof Intl != "undefined" && Intl.Segmenter ? /* @__PURE__ */ new Intl.Segmenter(void 0, { granularity: "word" }) : null;
-function interestingNode(state2, node, bracketProp) {
+function interestingNode(state, node, bracketProp) {
   if (node.type.prop(bracketProp))
     return true;
   let len = node.to - node.from;
-  return len && (len > 2 || /[^\s,.;:]/.test(state2.sliceDoc(node.from, node.to))) || node.firstChild;
+  return len && (len > 2 || /[^\s,.;:]/.test(state.sliceDoc(node.from, node.to))) || node.firstChild;
 }
-function moveBySyntax(state2, start, forward) {
-  let pos = syntaxTree(state2).resolveInner(start.head);
+function moveBySyntax(state, start, forward) {
+  let pos = syntaxTree(state).resolveInner(start.head);
   let bracketProp = forward ? NodeProp.closedBy : NodeProp.openedBy;
   for (let at = start.head; ; ) {
     let next = forward ? pos.childAfter(at) : pos.childBefore(at);
     if (!next)
       break;
-    if (interestingNode(state2, next, bracketProp))
+    if (interestingNode(state, next, bracketProp))
       pos = next;
     else
       at = forward ? next.to : next.from;
   }
   let bracket2 = pos.type.prop(bracketProp), match, newPos;
-  if (bracket2 && (match = forward ? matchBrackets(state2, pos.from, 1) : matchBrackets(state2, pos.to, -1)) && match.matched)
+  if (bracket2 && (match = forward ? matchBrackets(state, pos.from, 1) : matchBrackets(state, pos.to, -1)) && match.matched)
     newPos = forward ? match.end.to : match.end.from;
   else
     newPos = forward ? pos.to : pos.from;
@@ -17650,20 +17650,20 @@ function pageInfo(view) {
 }
 function cursorByPage(view, forward) {
   let page = pageInfo(view);
-  let { state: state2 } = view, selection = updateSel(state2.selection, (range) => {
+  let { state } = view, selection = updateSel(state.selection, (range) => {
     return range.empty ? view.moveVertically(range, forward, page.height) : rangeEnd(range, forward);
   });
-  if (selection.eq(state2.selection))
+  if (selection.eq(state.selection))
     return false;
   let effect;
   if (page.selfScroll) {
-    let startPos = view.coordsAtPos(state2.selection.main.head);
+    let startPos = view.coordsAtPos(state.selection.main.head);
     let scrollRect = view.scrollDOM.getBoundingClientRect();
     let scrollTop = scrollRect.top + page.marginTop, scrollBottom = scrollRect.bottom - page.marginBottom;
     if (startPos && startPos.top > scrollTop && startPos.bottom < scrollBottom)
       effect = EditorView.scrollIntoView(selection.main.head, { y: "start", yMargin: startPos.top - scrollTop });
   }
-  view.dispatch(setSel(state2, selection), { effects: effect });
+  view.dispatch(setSel(state, selection), { effects: effect });
   return true;
 }
 var cursorPageUp = (view) => cursorByPage(view, false);
@@ -17685,9 +17685,9 @@ var cursorLineBoundaryLeft = (view) => moveSel(view, (range) => moveByLineBounda
 var cursorLineBoundaryRight = (view) => moveSel(view, (range) => moveByLineBoundary(view, range, ltrAtCursor(view)));
 var cursorLineStart = (view) => moveSel(view, (range) => EditorSelection.cursor(view.lineBlockAt(range.head).from, 1));
 var cursorLineEnd = (view) => moveSel(view, (range) => EditorSelection.cursor(view.lineBlockAt(range.head).to, -1));
-function toMatchingBracket(state2, dispatch, extend) {
-  let found = false, selection = updateSel(state2.selection, (range) => {
-    let matching = matchBrackets(state2, range.head, -1) || matchBrackets(state2, range.head, 1) || range.head > 0 && matchBrackets(state2, range.head - 1, 1) || range.head < state2.doc.length && matchBrackets(state2, range.head + 1, -1);
+function toMatchingBracket(state, dispatch, extend) {
+  let found = false, selection = updateSel(state.selection, (range) => {
+    let matching = matchBrackets(state, range.head, -1) || matchBrackets(state, range.head, 1) || range.head > 0 && matchBrackets(state, range.head - 1, 1) || range.head < state.doc.length && matchBrackets(state, range.head + 1, -1);
     if (!matching || !matching.end)
       return range;
     found = true;
@@ -17696,10 +17696,10 @@ function toMatchingBracket(state2, dispatch, extend) {
   });
   if (!found)
     return false;
-  dispatch(setSel(state2, selection));
+  dispatch(setSel(state, selection));
   return true;
 }
-var cursorMatchingBracket = ({ state: state2, dispatch }) => toMatchingBracket(state2, dispatch, false);
+var cursorMatchingBracket = ({ state, dispatch }) => toMatchingBracket(state, dispatch, false);
 function extendSel(target, how) {
   let selection = updateSel(target.state.selection, (range) => {
     let head = how(range);
@@ -17738,34 +17738,34 @@ var selectLineBoundaryLeft = (view) => extendSel(view, (range) => moveByLineBoun
 var selectLineBoundaryRight = (view) => extendSel(view, (range) => moveByLineBoundary(view, range, ltrAtCursor(view)));
 var selectLineStart = (view) => extendSel(view, (range) => EditorSelection.cursor(view.lineBlockAt(range.head).from));
 var selectLineEnd = (view) => extendSel(view, (range) => EditorSelection.cursor(view.lineBlockAt(range.head).to));
-var cursorDocStart = ({ state: state2, dispatch }) => {
-  dispatch(setSel(state2, { anchor: 0 }));
+var cursorDocStart = ({ state, dispatch }) => {
+  dispatch(setSel(state, { anchor: 0 }));
   return true;
 };
-var cursorDocEnd = ({ state: state2, dispatch }) => {
-  dispatch(setSel(state2, { anchor: state2.doc.length }));
+var cursorDocEnd = ({ state, dispatch }) => {
+  dispatch(setSel(state, { anchor: state.doc.length }));
   return true;
 };
-var selectDocStart = ({ state: state2, dispatch }) => {
-  dispatch(setSel(state2, { anchor: state2.selection.main.anchor, head: 0 }));
+var selectDocStart = ({ state, dispatch }) => {
+  dispatch(setSel(state, { anchor: state.selection.main.anchor, head: 0 }));
   return true;
 };
-var selectDocEnd = ({ state: state2, dispatch }) => {
-  dispatch(setSel(state2, { anchor: state2.selection.main.anchor, head: state2.doc.length }));
+var selectDocEnd = ({ state, dispatch }) => {
+  dispatch(setSel(state, { anchor: state.selection.main.anchor, head: state.doc.length }));
   return true;
 };
-var selectAll = ({ state: state2, dispatch }) => {
-  dispatch(state2.update({ selection: { anchor: 0, head: state2.doc.length }, userEvent: "select" }));
+var selectAll = ({ state, dispatch }) => {
+  dispatch(state.update({ selection: { anchor: 0, head: state.doc.length }, userEvent: "select" }));
   return true;
 };
-var selectLine = ({ state: state2, dispatch }) => {
-  let ranges = selectedLineBlocks(state2).map(({ from, to }) => EditorSelection.range(from, Math.min(to + 1, state2.doc.length)));
-  dispatch(state2.update({ selection: EditorSelection.create(ranges), userEvent: "select" }));
+var selectLine = ({ state, dispatch }) => {
+  let ranges = selectedLineBlocks(state).map(({ from, to }) => EditorSelection.range(from, Math.min(to + 1, state.doc.length)));
+  dispatch(state.update({ selection: EditorSelection.create(ranges), userEvent: "select" }));
   return true;
 };
-var selectParentSyntax = ({ state: state2, dispatch }) => {
-  let selection = updateSel(state2.selection, (range) => {
-    let tree = syntaxTree(state2), stack = tree.resolveStack(range.from, 1);
+var selectParentSyntax = ({ state, dispatch }) => {
+  let selection = updateSel(state.selection, (range) => {
+    let tree = syntaxTree(state), stack = tree.resolveStack(range.from, 1);
     if (range.empty) {
       let stackBefore = tree.resolveStack(range.from, -1);
       if (stackBefore.node.from >= stack.node.from && stackBefore.node.to <= stack.node.to)
@@ -17778,15 +17778,15 @@ var selectParentSyntax = ({ state: state2, dispatch }) => {
     }
     return range;
   });
-  if (selection.eq(state2.selection))
+  if (selection.eq(state.selection))
     return false;
-  dispatch(setSel(state2, selection));
+  dispatch(setSel(state, selection));
   return true;
 };
 function addCursorVertically(view, forward) {
-  let { state: state2 } = view, sel = state2.selection, ranges = state2.selection.ranges.slice();
-  for (let range of state2.selection.ranges) {
-    let line = state2.doc.lineAt(range.head);
+  let { state } = view, sel = state.selection, ranges = state.selection.ranges.slice();
+  for (let range of state.selection.ranges) {
+    let line = state.doc.lineAt(range.head);
     if (forward ? line.to < view.state.doc.length : line.from > 0)
       for (let cur2 = range; ; ) {
         let next = view.moveVertically(cur2, forward);
@@ -17803,27 +17803,27 @@ function addCursorVertically(view, forward) {
   }
   if (ranges.length == sel.ranges.length)
     return false;
-  view.dispatch(setSel(state2, EditorSelection.create(ranges, ranges.length - 1)));
+  view.dispatch(setSel(state, EditorSelection.create(ranges, ranges.length - 1)));
   return true;
 }
 var addCursorAbove = (view) => addCursorVertically(view, false);
 var addCursorBelow = (view) => addCursorVertically(view, true);
-var simplifySelection = ({ state: state2, dispatch }) => {
-  let cur2 = state2.selection, selection = null;
+var simplifySelection = ({ state, dispatch }) => {
+  let cur2 = state.selection, selection = null;
   if (cur2.ranges.length > 1)
     selection = EditorSelection.create([cur2.main]);
   else if (!cur2.main.empty)
     selection = EditorSelection.create([EditorSelection.cursor(cur2.main.head)]);
   if (!selection)
     return false;
-  dispatch(setSel(state2, selection));
+  dispatch(setSel(state, selection));
   return true;
 };
 function deleteBy(target, by) {
   if (target.state.readOnly)
     return false;
-  let event = "delete.selection", { state: state2 } = target;
-  let changes = state2.changeByRange((range) => {
+  let event = "delete.selection", { state } = target;
+  let changes = state.changeByRange((range) => {
     let { from, to } = range;
     if (from == to) {
       let towards = by(range);
@@ -17844,10 +17844,10 @@ function deleteBy(target, by) {
   });
   if (changes.changes.empty)
     return false;
-  target.dispatch(state2.update(changes, {
+  target.dispatch(state.update(changes, {
     scrollIntoView: true,
     userEvent: event,
-    effects: event == "delete.selection" ? EditorView.announce.of(state2.phrase("Selection deleted")) : void 0
+    effects: event == "delete.selection" ? EditorView.announce.of(state.phrase("Selection deleted")) : void 0
   }));
   return true;
 }
@@ -17861,17 +17861,17 @@ function skipAtomic(target, pos, forward) {
   return pos;
 }
 var deleteByChar = (target, forward, byIndentUnit) => deleteBy(target, (range) => {
-  let pos = range.from, { state: state2 } = target, line = state2.doc.lineAt(pos), before, targetPos;
+  let pos = range.from, { state } = target, line = state.doc.lineAt(pos), before, targetPos;
   if (byIndentUnit && !forward && pos > line.from && pos < line.from + 200 && !/[^ \t]/.test(before = line.text.slice(0, pos - line.from))) {
     if (before[before.length - 1] == "	")
       return pos - 1;
-    let col = countColumn(before, state2.tabSize), drop = col % getIndentUnit(state2) || getIndentUnit(state2);
+    let col = countColumn(before, state.tabSize), drop = col % getIndentUnit(state) || getIndentUnit(state);
     for (let i = 0; i < drop && before[before.length - 1 - i] == " "; i++)
       pos--;
     targetPos = pos;
   } else {
     targetPos = findClusterBreak2(line.text, pos - line.from, forward, forward) + line.from;
-    if (targetPos == pos && line.number != (forward ? state2.doc.lines : 1))
+    if (targetPos == pos && line.number != (forward ? state.doc.lines : 1))
       targetPos += forward ? 1 : -1;
     else if (!forward && /[\ufe00-\ufe0f]/.test(line.text.slice(targetPos - line.from, pos - line.from)))
       targetPos = findClusterBreak2(line.text, targetPos - line.from, false, false) + line.from;
@@ -17881,11 +17881,11 @@ var deleteByChar = (target, forward, byIndentUnit) => deleteBy(target, (range) =
 var deleteCharBackward = (view) => deleteByChar(view, false, true);
 var deleteCharForward = (view) => deleteByChar(view, true, false);
 var deleteByGroup = (target, forward) => deleteBy(target, (range) => {
-  let pos = range.head, { state: state2 } = target, line = state2.doc.lineAt(pos);
-  let categorize = state2.charCategorizer(pos);
+  let pos = range.head, { state } = target, line = state.doc.lineAt(pos);
+  let categorize = state.charCategorizer(pos);
   for (let cat = null; ; ) {
     if (pos == (forward ? line.to : line.from)) {
-      if (pos == range.head && line.number != (forward ? state2.doc.lines : 1))
+      if (pos == range.head && line.number != (forward ? state.doc.lines : 1))
         pos += forward ? 1 : -1;
       break;
     }
@@ -17914,43 +17914,43 @@ var deleteLineBoundaryForward = (view) => deleteBy(view, (range) => {
   let lineStart = view.moveToLineBoundary(range, true).head;
   return range.head < lineStart ? lineStart : Math.min(view.state.doc.length, range.head + 1);
 });
-var splitLine = ({ state: state2, dispatch }) => {
-  if (state2.readOnly)
+var splitLine = ({ state, dispatch }) => {
+  if (state.readOnly)
     return false;
-  let changes = state2.changeByRange((range) => {
+  let changes = state.changeByRange((range) => {
     return {
       changes: { from: range.from, to: range.to, insert: Text.of(["", ""]) },
       range: EditorSelection.cursor(range.from)
     };
   });
-  dispatch(state2.update(changes, { scrollIntoView: true, userEvent: "input" }));
+  dispatch(state.update(changes, { scrollIntoView: true, userEvent: "input" }));
   return true;
 };
-var transposeChars = ({ state: state2, dispatch }) => {
-  if (state2.readOnly)
+var transposeChars = ({ state, dispatch }) => {
+  if (state.readOnly)
     return false;
-  let changes = state2.changeByRange((range) => {
-    if (!range.empty || range.from == 0 || range.from == state2.doc.length)
+  let changes = state.changeByRange((range) => {
+    if (!range.empty || range.from == 0 || range.from == state.doc.length)
       return { range };
-    let pos = range.from, line = state2.doc.lineAt(pos);
+    let pos = range.from, line = state.doc.lineAt(pos);
     let from = pos == line.from ? pos - 1 : findClusterBreak2(line.text, pos - line.from, false) + line.from;
     let to = pos == line.to ? pos + 1 : findClusterBreak2(line.text, pos - line.from, true) + line.from;
     return {
-      changes: { from, to, insert: state2.doc.slice(pos, to).append(state2.doc.slice(from, pos)) },
+      changes: { from, to, insert: state.doc.slice(pos, to).append(state.doc.slice(from, pos)) },
       range: EditorSelection.cursor(to)
     };
   });
   if (changes.changes.empty)
     return false;
-  dispatch(state2.update(changes, { scrollIntoView: true, userEvent: "move.character" }));
+  dispatch(state.update(changes, { scrollIntoView: true, userEvent: "move.character" }));
   return true;
 };
-function selectedLineBlocks(state2) {
+function selectedLineBlocks(state) {
   let blocks = [], upto = -1;
-  for (let range of state2.selection.ranges) {
-    let startLine = state2.doc.lineAt(range.from), endLine = state2.doc.lineAt(range.to);
+  for (let range of state.selection.ranges) {
+    let startLine = state.doc.lineAt(range.from), endLine = state.doc.lineAt(range.to);
     if (!range.empty && range.to == endLine.from)
-      endLine = state2.doc.lineAt(range.to - 1);
+      endLine = state.doc.lineAt(range.to - 1);
     if (upto >= startLine.number) {
       let prev = blocks[blocks.length - 1];
       prev.to = endLine.to;
@@ -17962,63 +17962,63 @@ function selectedLineBlocks(state2) {
   }
   return blocks;
 }
-function moveLine(state2, dispatch, forward) {
-  if (state2.readOnly)
+function moveLine(state, dispatch, forward) {
+  if (state.readOnly)
     return false;
   let changes = [], ranges = [];
-  for (let block of selectedLineBlocks(state2)) {
-    if (forward ? block.to == state2.doc.length : block.from == 0)
+  for (let block of selectedLineBlocks(state)) {
+    if (forward ? block.to == state.doc.length : block.from == 0)
       continue;
-    let nextLine = state2.doc.lineAt(forward ? block.to + 1 : block.from - 1);
+    let nextLine = state.doc.lineAt(forward ? block.to + 1 : block.from - 1);
     let size = nextLine.length + 1;
     if (forward) {
-      changes.push({ from: block.to, to: nextLine.to }, { from: block.from, insert: nextLine.text + state2.lineBreak });
+      changes.push({ from: block.to, to: nextLine.to }, { from: block.from, insert: nextLine.text + state.lineBreak });
       for (let r of block.ranges)
-        ranges.push(EditorSelection.range(Math.min(state2.doc.length, r.anchor + size), Math.min(state2.doc.length, r.head + size)));
+        ranges.push(EditorSelection.range(Math.min(state.doc.length, r.anchor + size), Math.min(state.doc.length, r.head + size)));
     } else {
-      changes.push({ from: nextLine.from, to: block.from }, { from: block.to, insert: state2.lineBreak + nextLine.text });
+      changes.push({ from: nextLine.from, to: block.from }, { from: block.to, insert: state.lineBreak + nextLine.text });
       for (let r of block.ranges)
         ranges.push(EditorSelection.range(r.anchor - size, r.head - size));
     }
   }
   if (!changes.length)
     return false;
-  dispatch(state2.update({
+  dispatch(state.update({
     changes,
     scrollIntoView: true,
-    selection: EditorSelection.create(ranges, state2.selection.mainIndex),
+    selection: EditorSelection.create(ranges, state.selection.mainIndex),
     userEvent: "move.line"
   }));
   return true;
 }
-var moveLineUp = ({ state: state2, dispatch }) => moveLine(state2, dispatch, false);
-var moveLineDown = ({ state: state2, dispatch }) => moveLine(state2, dispatch, true);
-function copyLine(state2, dispatch, forward) {
-  if (state2.readOnly)
+var moveLineUp = ({ state, dispatch }) => moveLine(state, dispatch, false);
+var moveLineDown = ({ state, dispatch }) => moveLine(state, dispatch, true);
+function copyLine(state, dispatch, forward) {
+  if (state.readOnly)
     return false;
   let changes = [];
-  for (let block of selectedLineBlocks(state2)) {
+  for (let block of selectedLineBlocks(state)) {
     if (forward)
-      changes.push({ from: block.from, insert: state2.doc.slice(block.from, block.to) + state2.lineBreak });
+      changes.push({ from: block.from, insert: state.doc.slice(block.from, block.to) + state.lineBreak });
     else
-      changes.push({ from: block.to, insert: state2.lineBreak + state2.doc.slice(block.from, block.to) });
+      changes.push({ from: block.to, insert: state.lineBreak + state.doc.slice(block.from, block.to) });
   }
-  dispatch(state2.update({ changes, scrollIntoView: true, userEvent: "input.copyline" }));
+  dispatch(state.update({ changes, scrollIntoView: true, userEvent: "input.copyline" }));
   return true;
 }
-var copyLineUp = ({ state: state2, dispatch }) => copyLine(state2, dispatch, false);
-var copyLineDown = ({ state: state2, dispatch }) => copyLine(state2, dispatch, true);
+var copyLineUp = ({ state, dispatch }) => copyLine(state, dispatch, false);
+var copyLineDown = ({ state, dispatch }) => copyLine(state, dispatch, true);
 var deleteLine = (view) => {
   if (view.state.readOnly)
     return false;
-  let { state: state2 } = view, changes = state2.changes(selectedLineBlocks(state2).map(({ from, to }) => {
+  let { state } = view, changes = state.changes(selectedLineBlocks(state).map(({ from, to }) => {
     if (from > 0)
       from--;
-    else if (to < state2.doc.length)
+    else if (to < state.doc.length)
       to++;
     return { from, to };
   }));
-  let selection = updateSel(state2.selection, (range) => {
+  let selection = updateSel(state.selection, (range) => {
     let dist2 = void 0;
     if (view.lineWrapping) {
       let block = view.lineBlockAt(range.head), pos = view.coordsAtPos(range.head, range.assoc || 1);
@@ -18030,109 +18030,109 @@ var deleteLine = (view) => {
   view.dispatch({ changes, selection, scrollIntoView: true, userEvent: "delete.line" });
   return true;
 };
-function isBetweenBrackets(state2, pos) {
-  if (/\(\)|\[\]|\{\}/.test(state2.sliceDoc(pos - 1, pos + 1)))
+function isBetweenBrackets(state, pos) {
+  if (/\(\)|\[\]|\{\}/.test(state.sliceDoc(pos - 1, pos + 1)))
     return { from: pos, to: pos };
-  let context = syntaxTree(state2).resolveInner(pos);
+  let context = syntaxTree(state).resolveInner(pos);
   let before = context.childBefore(pos), after = context.childAfter(pos), closedBy;
-  if (before && after && before.to <= pos && after.from >= pos && (closedBy = before.type.prop(NodeProp.closedBy)) && closedBy.indexOf(after.name) > -1 && state2.doc.lineAt(before.to).from == state2.doc.lineAt(after.from).from && !/\S/.test(state2.sliceDoc(before.to, after.from)))
+  if (before && after && before.to <= pos && after.from >= pos && (closedBy = before.type.prop(NodeProp.closedBy)) && closedBy.indexOf(after.name) > -1 && state.doc.lineAt(before.to).from == state.doc.lineAt(after.from).from && !/\S/.test(state.sliceDoc(before.to, after.from)))
     return { from: before.to, to: after.from };
   return null;
 }
 var insertNewlineAndIndent = /* @__PURE__ */ newlineAndIndent(false);
 var insertBlankLine = /* @__PURE__ */ newlineAndIndent(true);
 function newlineAndIndent(atEof) {
-  return ({ state: state2, dispatch }) => {
-    if (state2.readOnly)
+  return ({ state, dispatch }) => {
+    if (state.readOnly)
       return false;
-    let changes = state2.changeByRange((range) => {
-      let { from, to } = range, line = state2.doc.lineAt(from);
-      let explode = !atEof && from == to && isBetweenBrackets(state2, from);
+    let changes = state.changeByRange((range) => {
+      let { from, to } = range, line = state.doc.lineAt(from);
+      let explode = !atEof && from == to && isBetweenBrackets(state, from);
       if (atEof)
-        from = to = (to <= line.to ? line : state2.doc.lineAt(to)).to;
-      let cx = new IndentContext(state2, { simulateBreak: from, simulateDoubleBreak: !!explode });
+        from = to = (to <= line.to ? line : state.doc.lineAt(to)).to;
+      let cx = new IndentContext(state, { simulateBreak: from, simulateDoubleBreak: !!explode });
       let indent2 = getIndentation(cx, from);
       if (indent2 == null)
-        indent2 = countColumn(/^\s*/.exec(state2.doc.lineAt(from).text)[0], state2.tabSize);
+        indent2 = countColumn(/^\s*/.exec(state.doc.lineAt(from).text)[0], state.tabSize);
       while (to < line.to && /\s/.test(line.text[to - line.from]))
         to++;
       if (explode)
         ({ from, to } = explode);
       else if (from > line.from && from < line.from + 100 && !/\S/.test(line.text.slice(0, from)))
         from = line.from;
-      let insert2 = ["", indentString(state2, indent2)];
+      let insert2 = ["", indentString(state, indent2)];
       if (explode)
-        insert2.push(indentString(state2, cx.lineIndent(line.from, -1)));
+        insert2.push(indentString(state, cx.lineIndent(line.from, -1)));
       return {
         changes: { from, to, insert: Text.of(insert2) },
         range: EditorSelection.cursor(from + 1 + insert2[1].length)
       };
     });
-    dispatch(state2.update(changes, { scrollIntoView: true, userEvent: "input" }));
+    dispatch(state.update(changes, { scrollIntoView: true, userEvent: "input" }));
     return true;
   };
 }
-function changeBySelectedLine(state2, f) {
+function changeBySelectedLine(state, f) {
   let atLine = -1;
-  return state2.changeByRange((range) => {
+  return state.changeByRange((range) => {
     let changes = [];
     for (let pos = range.from; pos <= range.to; ) {
-      let line = state2.doc.lineAt(pos);
+      let line = state.doc.lineAt(pos);
       if (line.number > atLine && (range.empty || range.to > line.from)) {
         f(line, changes, range);
         atLine = line.number;
       }
       pos = line.to + 1;
     }
-    let changeSet = state2.changes(changes);
+    let changeSet = state.changes(changes);
     return {
       changes,
       range: EditorSelection.range(changeSet.mapPos(range.anchor, 1), changeSet.mapPos(range.head, 1))
     };
   });
 }
-var indentSelection = ({ state: state2, dispatch }) => {
-  if (state2.readOnly)
+var indentSelection = ({ state, dispatch }) => {
+  if (state.readOnly)
     return false;
   let updated = /* @__PURE__ */ Object.create(null);
-  let context = new IndentContext(state2, { overrideIndentation: (start) => {
+  let context = new IndentContext(state, { overrideIndentation: (start) => {
     let found = updated[start];
     return found == null ? -1 : found;
   } });
-  let changes = changeBySelectedLine(state2, (line, changes2, range) => {
+  let changes = changeBySelectedLine(state, (line, changes2, range) => {
     let indent2 = getIndentation(context, line.from);
     if (indent2 == null)
       return;
     if (!/\S/.test(line.text))
       indent2 = 0;
     let cur2 = /^\s*/.exec(line.text)[0];
-    let norm = indentString(state2, indent2);
+    let norm = indentString(state, indent2);
     if (cur2 != norm || range.from < line.from + cur2.length) {
       updated[line.from] = indent2;
       changes2.push({ from: line.from, to: line.from + cur2.length, insert: norm });
     }
   });
   if (!changes.changes.empty)
-    dispatch(state2.update(changes, { userEvent: "indent" }));
+    dispatch(state.update(changes, { userEvent: "indent" }));
   return true;
 };
-var indentMore = ({ state: state2, dispatch }) => {
-  if (state2.readOnly)
+var indentMore = ({ state, dispatch }) => {
+  if (state.readOnly)
     return false;
-  dispatch(state2.update(changeBySelectedLine(state2, (line, changes) => {
-    changes.push({ from: line.from, insert: state2.facet(indentUnit) });
+  dispatch(state.update(changeBySelectedLine(state, (line, changes) => {
+    changes.push({ from: line.from, insert: state.facet(indentUnit) });
   }), { userEvent: "input.indent" }));
   return true;
 };
-var indentLess = ({ state: state2, dispatch }) => {
-  if (state2.readOnly)
+var indentLess = ({ state, dispatch }) => {
+  if (state.readOnly)
     return false;
-  dispatch(state2.update(changeBySelectedLine(state2, (line, changes) => {
+  dispatch(state.update(changeBySelectedLine(state, (line, changes) => {
     let space2 = /^\s*/.exec(line.text)[0];
     if (!space2)
       return;
-    let col = countColumn(space2, state2.tabSize), keep = 0;
-    let insert2 = indentString(state2, Math.max(0, col - getIndentUnit(state2)));
+    let col = countColumn(space2, state.tabSize), keep = 0;
+    let insert2 = indentString(state, Math.max(0, col - getIndentUnit(state)));
     while (keep < space2.length && keep < insert2.length && space2.charCodeAt(keep) == insert2.charCodeAt(keep))
       keep++;
     changes.push({ from: line.from + keep, to: line.from + space2.length, insert: insert2.slice(keep) });
@@ -18215,10 +18215,10 @@ var Stack = class _Stack {
   /**
   @internal
   */
-  constructor(p, stack, state2, reducePos, pos, score2, buffer, bufferBase, curContext, lookAhead = 0, parent) {
+  constructor(p, stack, state, reducePos, pos, score2, buffer, bufferBase, curContext, lookAhead = 0, parent) {
     this.p = p;
     this.stack = stack;
-    this.state = state2;
+    this.state = state;
     this.reducePos = reducePos;
     this.pos = pos;
     this.score = score2;
@@ -18238,9 +18238,9 @@ var Stack = class _Stack {
   /**
   @internal
   */
-  static start(p, state2, pos = 0) {
+  static start(p, state, pos = 0) {
     let cx = p.parser.context;
-    return new _Stack(p, [], state2, pos, pos, 0, [], 0, cx ? new StackContext(cx, cx.start) : null, 0, null);
+    return new _Stack(p, [], state, pos, pos, 0, [], 0, cx ? new StackContext(cx, cx.start) : null, 0, null);
   }
   /**
   The stack's current [context](#lr.ContextTracker) value, if
@@ -18256,9 +18256,9 @@ var Stack = class _Stack {
   /**
   @internal
   */
-  pushState(state2, start) {
+  pushState(state, start) {
     this.stack.push(this.state, start, this.bufferBase + this.buffer.length);
-    this.state = state2;
+    this.state = state;
   }
   // Apply a reduce action
   /**
@@ -18545,11 +18545,11 @@ var Stack = class _Stack {
   */
   findForcedReduction() {
     let { parser: parser2 } = this.p, seen = [];
-    let explore = (state2, depth) => {
-      if (seen.includes(state2))
+    let explore = (state, depth) => {
+      if (seen.includes(state))
         return;
-      seen.push(state2);
-      return parser2.allActions(state2, (action) => {
+      seen.push(state);
+      return parser2.allActions(state, (action) => {
         if (action & (262144 | 131072)) ;
         else if (action & 65536) {
           let rDepth = (action >> 19) - depth;
@@ -18765,7 +18765,7 @@ function decodeArray(input, Type = Uint16Array) {
   for (let pos = 0, out = 0; pos < input.length; ) {
     let value = 0;
     for (; ; ) {
-      let next = input.charCodeAt(pos++), stop2 = false;
+      let next = input.charCodeAt(pos++), stop = false;
       if (next == 126) {
         value = 65535;
         break;
@@ -18777,10 +18777,10 @@ function decodeArray(input, Type = Uint16Array) {
       let digit = next - 32;
       if (digit >= 46) {
         digit -= 46;
-        stop2 = true;
+        stop = true;
       }
       value += digit;
-      if (stop2)
+      if (stop)
         break;
       value *= 46;
     }
@@ -19068,12 +19068,12 @@ var ExternalTokenizer = class {
   }
 };
 function readToken(data, input, stack, group, precTable, precOffset) {
-  let state2 = 0, groupMask = 1 << group, { dialect } = stack.p.parser;
+  let state = 0, groupMask = 1 << group, { dialect } = stack.p.parser;
   scan: for (; ; ) {
-    if ((groupMask & data[state2]) == 0)
+    if ((groupMask & data[state]) == 0)
       break;
-    let accEnd = data[state2 + 1];
-    for (let i = state2 + 3; i < accEnd; i += 2)
+    let accEnd = data[state + 1];
+    for (let i = state + 3; i < accEnd; i += 2)
       if ((data[i + 1] & groupMask) > 0) {
         let term = data[i];
         if (dialect.allows(term) && (input.token.value == -1 || input.token.value == term || overrides(term, input.token.value, precTable, precOffset))) {
@@ -19081,9 +19081,9 @@ function readToken(data, input, stack, group, precTable, precOffset) {
           break;
         }
       }
-    let next = input.next, low = 0, high = data[state2 + 2];
+    let next = input.next, low = 0, high = data[state + 2];
     if (input.next < 0 && high > low && data[accEnd + high * 3 - 3] == 65535) {
-      state2 = data[accEnd + high * 3 - 1];
+      state = data[accEnd + high * 3 - 1];
       continue scan;
     }
     for (; low < high; ) {
@@ -19095,7 +19095,7 @@ function readToken(data, input, stack, group, precTable, precOffset) {
       else if (next >= to)
         low = mid + 1;
       else {
-        state2 = data[index + 2];
+        state = data[index + 2];
         input.advance();
         continue scan;
       }
@@ -19323,10 +19323,10 @@ var TokenCache = class {
     return index;
   }
   addActions(stack, token, end, index) {
-    let { state: state2 } = stack, { parser: parser2 } = stack.p, { data } = parser2;
+    let { state } = stack, { parser: parser2 } = stack.p, { data } = parser2;
     for (let set = 0; set < 2; set++) {
       for (let i = parser2.stateSlot(
-        state2,
+        state,
         set ? 2 : 1
         /* ParseState.Actions */
       ); ; i += 3) {
@@ -19745,7 +19745,7 @@ var LRParser = class _LRParser extends Parser {
   /**
   Get a goto table entry @internal
   */
-  getGoto(state2, term, loose = false) {
+  getGoto(state, term, loose = false) {
     let table = this.goto;
     if (term >= table[0])
       return -1;
@@ -19755,7 +19755,7 @@ var LRParser = class _LRParser extends Parser {
       if (last && loose)
         return target;
       for (let end = pos + (groupTag >> 1); pos < end; pos++)
-        if (table[pos] == state2)
+        if (table[pos] == state)
           return target;
       if (last)
         return -1;
@@ -19764,11 +19764,11 @@ var LRParser = class _LRParser extends Parser {
   /**
   Check if this state has an action for a given terminal @internal
   */
-  hasAction(state2, terminal) {
+  hasAction(state, terminal) {
     let data = this.data;
     for (let set = 0; set < 2; set++) {
       for (let i = this.stateSlot(
-        state2,
+        state,
         set ? 2 : 1
         /* ParseState.Actions */
       ), next; ; i += 3) {
@@ -19789,15 +19789,15 @@ var LRParser = class _LRParser extends Parser {
   /**
   @internal
   */
-  stateSlot(state2, slot) {
-    return this.states[state2 * 6 + slot];
+  stateSlot(state, slot) {
+    return this.states[state * 6 + slot];
   }
   /**
   @internal
   */
-  stateFlag(state2, flag) {
+  stateFlag(state, flag) {
     return (this.stateSlot(
-      state2,
+      state,
       0
       /* ParseState.Flags */
     ) & flag) > 0;
@@ -19805,21 +19805,21 @@ var LRParser = class _LRParser extends Parser {
   /**
   @internal
   */
-  validAction(state2, action) {
-    return !!this.allActions(state2, (a) => a == action ? true : null);
+  validAction(state, action) {
+    return !!this.allActions(state, (a) => a == action ? true : null);
   }
   /**
   @internal
   */
-  allActions(state2, action) {
+  allActions(state, action) {
     let deflt = this.stateSlot(
-      state2,
+      state,
       4
       /* ParseState.DefaultReduce */
     );
     let result = deflt ? action(deflt) : void 0;
     for (let i = this.stateSlot(
-      state2,
+      state,
       1
       /* ParseState.Actions */
     ); result == null; i += 3) {
@@ -19837,10 +19837,10 @@ var LRParser = class _LRParser extends Parser {
   Get the states that can follow this one through shift actions or
   goto jumps. @internal
   */
-  nextStates(state2) {
+  nextStates(state) {
     let result = [];
     for (let i = this.stateSlot(
-      state2,
+      state,
       1
       /* ParseState.Actions */
     ); ; i += 3) {
@@ -20331,8 +20331,8 @@ var CompletionContext = class {
   completion sources—in the editor, the extension will create
   these for you.)
   */
-  constructor(state2, pos, explicit, view) {
-    this.state = state2;
+  constructor(state, pos, explicit, view) {
+    this.state = state;
     this.pos = pos;
     this.explicit = explicit;
     this.view = view;
@@ -20437,8 +20437,8 @@ var Option = class {
     this.score = score2;
   }
 };
-function cur(state2) {
-  return state2.selection.main.from;
+function cur(state) {
+  return state.selection.main.from;
 }
 function ensureAnchor(expr, start) {
   var _a2;
@@ -20449,13 +20449,13 @@ function ensureAnchor(expr, start) {
   return new RegExp(`${addStart ? "^" : ""}(?:${source})${addEnd ? "$" : ""}`, (_a2 = expr.flags) !== null && _a2 !== void 0 ? _a2 : expr.ignoreCase ? "i" : "");
 }
 var pickedCompletion = /* @__PURE__ */ Annotation.define();
-function insertCompletionText(state2, text, from, to) {
-  let { main } = state2.selection, fromOff = from - main.from, toOff = to - main.from;
+function insertCompletionText(state, text, from, to) {
+  let { main } = state.selection, fromOff = from - main.from, toOff = to - main.from;
   return {
-    ...state2.changeByRange((range) => {
-      if (range != main && from != to && state2.sliceDoc(range.from + fromOff, range.from + toOff) != state2.sliceDoc(from, to))
+    ...state.changeByRange((range) => {
+      if (range != main && from != to && state.sliceDoc(range.from + fromOff, range.from + toOff) != state.sliceDoc(from, to))
         return { range };
-      let lines = state2.toText(text);
+      let lines = state.toText(text);
       return {
         changes: { from: range.from + fromOff, to: to == main.from ? range.to : range.from + toOff, insert: lines },
         range: EditorSelection.cursor(range.from + fromOff + lines.length)
@@ -20774,8 +20774,8 @@ var CompletionTooltip = class {
       }
     });
     this.dom.addEventListener("focusout", (e) => {
-      let state2 = view.state.field(this.stateField, false);
-      if (state2 && state2.tooltip && view.state.facet(completionConfig).closeOnBlur && e.relatedTarget != view.contentDOM)
+      let state = view.state.field(this.stateField, false);
+      if (state && state.tooltip && view.state.facet(completionConfig).closeOnBlur && e.relatedTarget != view.contentDOM)
         view.dispatch({ effects: closeCompletionEffect.of(null) });
     });
     this.showOptions(options, cState.id);
@@ -20808,8 +20808,8 @@ var CompletionTooltip = class {
         this.dom.classList.toggle("cm-tooltip-autocomplete-disabled", !!disabled);
     }
   }
-  updateTooltipClass(state2) {
-    let cls = this.tooltipClass(state2);
+  updateTooltipClass(state) {
+    let cls = this.tooltipClass(state);
     if (cls != this.currentClass) {
       for (let c of this.currentClass.split(" "))
         if (c)
@@ -20986,7 +20986,7 @@ function scrollIntoView2(container, element) {
 function score(option) {
   return (option.boost || 0) * 100 + (option.apply ? 10 : 0) + (option.info ? 5 : 0) + (option.type ? 1 : 0);
 }
-function sortOptions(active, state2) {
+function sortOptions(active, state) {
   let options = [];
   let sections = null, dynamicSectionScore = null;
   let addOption = (option) => {
@@ -21000,7 +21000,7 @@ function sortOptions(active, state2) {
         sections.push(typeof section == "string" ? { name: name2 } : section);
     }
   };
-  let conf = state2.facet(completionConfig);
+  let conf = state.facet(completionConfig);
   for (let a of active)
     if (a.hasResult()) {
       let getMatch = a.result.getMatch;
@@ -21009,7 +21009,7 @@ function sortOptions(active, state2) {
           addOption(new Option(option, a.source, getMatch ? getMatch(option) : [], 1e9 - options.length));
         }
       } else {
-        let pattern = state2.sliceDoc(a.from, a.to), match;
+        let pattern = state.sliceDoc(a.from, a.to), match;
         let matcher2 = conf.filterStrict ? new StrictMatcher(pattern) : new FuzzyMatcher(pattern);
         for (let option of a.result.options)
           if (match = matcher2.match(option.label)) {
@@ -21064,13 +21064,13 @@ var CompletionDialog = class _CompletionDialog {
   setSelected(selected, id2) {
     return selected == this.selected || selected >= this.options.length ? this : new _CompletionDialog(this.options, makeAttrs(id2, selected), this.tooltip, this.timestamp, selected, this.disabled);
   }
-  static build(active, state2, id2, prev, conf, didSetActive) {
+  static build(active, state, id2, prev, conf, didSetActive) {
     if (prev && !didSetActive && active.some((s) => s.isPending))
       return prev.setDisabled();
-    let options = sortOptions(active, state2);
+    let options = sortOptions(active, state);
     if (!options.length)
       return prev && active.some((a) => a.isPending) ? prev.setDisabled() : null;
-    let selected = state2.facet(completionConfig).selectOnOpen ? 0 : -1;
+    let selected = state.facet(completionConfig).selectOnOpen ? 0 : -1;
     if (prev && prev.selected != selected && prev.selected != -1) {
       let selectedValue = prev.options[prev.selected].completion;
       for (let i = 0; i < options.length; i++)
@@ -21102,8 +21102,8 @@ var CompletionState = class _CompletionState {
     return new _CompletionState(none3, "cm-ac-" + Math.floor(Math.random() * 2e6).toString(36), null);
   }
   update(tr) {
-    let { state: state2 } = tr, conf = state2.facet(completionConfig);
-    let sources = conf.override || state2.languageDataAt("autocomplete", cur(state2)).map(asSource);
+    let { state } = tr, conf = state.facet(completionConfig);
+    let sources = conf.override || state.languageDataAt("autocomplete", cur(state)).map(asSource);
     let active = sources.map((source) => {
       let value = this.active.find((s) => s.source == source) || new ActiveSource(
         source,
@@ -21121,7 +21121,7 @@ var CompletionState = class _CompletionState {
     if (open && tr.docChanged)
       open = open.map(tr.changes);
     if (tr.selection || active.some((a) => a.hasResult() && tr.changes.touchesRange(a.from, a.to)) || !sameResults(active, this.active) || didSet)
-      open = CompletionDialog.build(active, state2, this.id, open, conf, didSet);
+      open = CompletionDialog.build(active, state, this.id, open, conf, didSet);
     else if (open && open.disabled && !active.some((a) => a.isPending))
       open = null;
     if (!open && active.every((a) => !a.isPending) && active.some((a) => a.hasResult()))
@@ -21182,9 +21182,9 @@ function getUpdateType(tr, conf) {
   return typing && conf.activateOnTyping ? 4 | 1 : typing ? 1 : tr.isUserEvent("delete.backward") ? 2 : tr.selection ? 8 : tr.docChanged ? 16 : 0;
 }
 var ActiveSource = class _ActiveSource {
-  constructor(source, state2, explicit = false) {
+  constructor(source, state, explicit = false) {
     this.source = source;
-    this.state = state2;
+    this.state = state;
     this.explicit = explicit;
   }
   hasResult() {
@@ -21284,11 +21284,11 @@ var ActiveResult = class _ActiveResult extends ActiveSource {
     return tr.changes.touchesRange(this.from, this.to);
   }
 };
-function checkValid(validFor, state2, from, to) {
+function checkValid(validFor, state, from, to) {
   if (!validFor)
     return false;
-  let text = state2.sliceDoc(from, to);
-  return typeof validFor == "function" ? validFor(text, from, to, state2) : ensureAnchor(validFor, true).test(text);
+  let text = state.sliceDoc(from, to);
+  return typeof validFor == "function" ? validFor(text, from, to, state) : ensureAnchor(validFor, true).test(text);
 }
 var setActiveEffect = /* @__PURE__ */ StateEffect.define({
   map(sources, mapping) {
@@ -21305,7 +21305,7 @@ var completionState = /* @__PURE__ */ StateField.define({
   },
   provide: (f) => [
     showTooltip.from(f, (val) => val.tooltip),
-    EditorView.contentAttributes.from(f, (state2) => state2.attrs)
+    EditorView.contentAttributes.from(f, (state) => state.attrs)
   ]
 });
 function applyCompletion(view, option) {
@@ -21429,7 +21429,7 @@ var completionPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
   startUpdate() {
     this.debounceUpdate = -1;
     this.pendingStart = false;
-    let { state: state2 } = this.view, cState = state2.field(completionState);
+    let { state } = this.view, cState = state.field(completionState);
     for (let active of cState.active) {
       if (active.isPending && !this.running.some((r) => r.active.source == active.source))
         this.startQuery(active);
@@ -21438,8 +21438,8 @@ var completionPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
       this.debounceAccept = setTimeout(() => this.accept(), this.view.state.facet(completionConfig).updateSyncTime);
   }
   startQuery(active) {
-    let { state: state2 } = this.view, pos = cur(state2);
-    let context = new CompletionContext(state2, pos, active.explicit, this.view);
+    let { state } = this.view, pos = cur(state);
+    let context = new CompletionContext(state, pos, active.explicit, this.view);
     let pending = new RunningQuery(active, context);
     this.running.push(pending);
     Promise.resolve(active.source(context)).then((result) => {
@@ -21506,9 +21506,9 @@ var completionPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
 }, {
   eventHandlers: {
     blur(event) {
-      let state2 = this.view.state.field(completionState, false);
-      if (state2 && state2.tooltip && this.view.state.facet(completionConfig).closeOnBlur) {
-        let dialog = state2.open && getTooltip(this.view, state2.open.tooltip);
+      let state = this.view.state.field(completionState, false);
+      if (state && state.tooltip && this.view.state.facet(completionConfig).closeOnBlur) {
+        let dialog = state.open && getTooltip(this.view, state.open.tooltip);
         if (!dialog || !dialog.dom.contains(event.relatedTarget))
           setTimeout(() => this.view.dispatch({ effects: closeCompletionEffect.of(null) }), 10);
       }
@@ -21687,14 +21687,14 @@ var Snippet = class _Snippet {
     this.lines = lines;
     this.fieldPositions = fieldPositions;
   }
-  instantiate(state2, pos) {
+  instantiate(state, pos) {
     let text = [], lineStart = [pos];
-    let lineObj = state2.doc.lineAt(pos), baseIndent = /^\s*/.exec(lineObj.text)[0];
+    let lineObj = state.doc.lineAt(pos), baseIndent = /^\s*/.exec(lineObj.text)[0];
     for (let line of this.lines) {
       if (text.length) {
         let indent2 = baseIndent, tabs = /^\t*/.exec(line)[0].length;
         for (let i = 0; i < tabs; i++)
-          indent2 += state2.facet(indentUnit);
+          indent2 += state.facet(indentUnit);
         lineStart.push(pos + indent2.length - tabs);
         line = indent2 + line.slice(tabs);
       }
@@ -21828,12 +21828,12 @@ function snippet(template) {
   };
 }
 function moveField(dir) {
-  return ({ state: state2, dispatch }) => {
-    let active = state2.field(snippetState, false);
+  return ({ state, dispatch }) => {
+    let active = state.field(snippetState, false);
     if (!active || dir < 0 && active.active == 0)
       return false;
     let next = active.active + dir, last = dir > 0 && !active.ranges.some((r) => r.field == next + dir);
-    dispatch(state2.update({
+    dispatch(state.update({
       selection: fieldSelection(active.ranges, next),
       effects: setActive.of(last ? null : new ActiveSnippet(active.ranges, next)),
       scrollIntoView: true
@@ -21841,11 +21841,11 @@ function moveField(dir) {
     return true;
   };
 }
-var clearSnippet = ({ state: state2, dispatch }) => {
-  let active = state2.field(snippetState, false);
+var clearSnippet = ({ state, dispatch }) => {
+  let active = state.field(snippetState, false);
   if (!active)
     return false;
-  dispatch(state2.update({ effects: setActive.of(null) }));
+  dispatch(state.update({ effects: setActive.of(null) }));
   return true;
 };
 var nextSnippetField = /* @__PURE__ */ moveField(1);
@@ -21859,7 +21859,7 @@ var snippetKeymap = /* @__PURE__ */ Facet.define({
     return maps.length ? maps[0] : defaultSnippetKeymap;
   }
 });
-var addSnippetKeymap = /* @__PURE__ */ Prec.highest(/* @__PURE__ */ keymap.compute([snippetKeymap], (state2) => state2.facet(snippetKeymap)));
+var addSnippetKeymap = /* @__PURE__ */ Prec.highest(/* @__PURE__ */ keymap.compute([snippetKeymap], (state) => state.facet(snippetKeymap)));
 function snippetCompletion(template, completion) {
   return { ...completion, apply: snippet(template) };
 }
@@ -21920,8 +21920,8 @@ function closing(ch) {
       return definedClosing.charAt(i + 1);
   return fromCodePoint(ch < 128 ? ch : ch + 1);
 }
-function config(state2, pos) {
-  return state2.languageDataAt("closeBrackets", pos)[0] || defaults;
+function config(state, pos) {
+  return state.languageDataAt("closeBrackets", pos)[0] || defaults;
 }
 var android = typeof navigator == "object" && /* @__PURE__ */ /Android\b/.test(navigator.userAgent);
 var inputHandler2 = /* @__PURE__ */ EditorView.inputHandler.of((view, from, to, insert2) => {
@@ -21936,16 +21936,16 @@ var inputHandler2 = /* @__PURE__ */ EditorView.inputHandler.of((view, from, to, 
   view.dispatch(tr);
   return true;
 });
-var deleteBracketPair = ({ state: state2, dispatch }) => {
-  if (state2.readOnly)
+var deleteBracketPair = ({ state, dispatch }) => {
+  if (state.readOnly)
     return false;
-  let conf = config(state2, state2.selection.main.head);
+  let conf = config(state, state.selection.main.head);
   let tokens = conf.brackets || defaults.brackets;
-  let dont = null, changes = state2.changeByRange((range) => {
+  let dont = null, changes = state.changeByRange((range) => {
     if (range.empty) {
-      let before = prevChar(state2.doc, range.head);
+      let before = prevChar(state.doc, range.head);
       for (let token of tokens) {
-        if (token == before && nextChar(state2.doc, range.head) == closing(codePointAt2(token, 0)))
+        if (token == before && nextChar(state.doc, range.head) == closing(codePointAt2(token, 0)))
           return {
             changes: { from: range.head - token.length, to: range.head + token.length },
             range: EditorSelection.cursor(range.head - token.length)
@@ -21955,27 +21955,27 @@ var deleteBracketPair = ({ state: state2, dispatch }) => {
     return { range: dont = range };
   });
   if (!dont)
-    dispatch(state2.update(changes, { scrollIntoView: true, userEvent: "delete.backward" }));
+    dispatch(state.update(changes, { scrollIntoView: true, userEvent: "delete.backward" }));
   return !dont;
 };
 var closeBracketsKeymap = [
   { key: "Backspace", run: deleteBracketPair }
 ];
-function insertBracket(state2, bracket2) {
-  let conf = config(state2, state2.selection.main.head);
+function insertBracket(state, bracket2) {
+  let conf = config(state, state.selection.main.head);
   let tokens = conf.brackets || defaults.brackets;
   for (let tok of tokens) {
     let closed = closing(codePointAt2(tok, 0));
     if (bracket2 == tok)
-      return closed == tok ? handleSame(state2, tok, tokens.indexOf(tok + tok + tok) > -1, conf) : handleOpen(state2, tok, closed, conf.before || defaults.before);
-    if (bracket2 == closed && closedBracketAt(state2, state2.selection.main.from))
-      return handleClose(state2, tok, closed);
+      return closed == tok ? handleSame(state, tok, tokens.indexOf(tok + tok + tok) > -1, conf) : handleOpen(state, tok, closed, conf.before || defaults.before);
+    if (bracket2 == closed && closedBracketAt(state, state.selection.main.from))
+      return handleClose(state, tok, closed);
   }
   return null;
 }
-function closedBracketAt(state2, pos) {
+function closedBracketAt(state, pos) {
   let found = false;
-  state2.field(bracketState).between(0, state2.doc.length, (from) => {
+  state.field(bracketState).between(0, state.doc.length, (from) => {
     if (from == pos)
       found = true;
   });
@@ -21989,15 +21989,15 @@ function prevChar(doc2, pos) {
   let prev = doc2.sliceString(pos - 2, pos);
   return codePointSize2(codePointAt2(prev, 0)) == prev.length ? prev : prev.slice(1);
 }
-function handleOpen(state2, open, close, closeBefore) {
-  let dont = null, changes = state2.changeByRange((range) => {
+function handleOpen(state, open, close, closeBefore) {
+  let dont = null, changes = state.changeByRange((range) => {
     if (!range.empty)
       return {
         changes: [{ insert: open, from: range.from }, { insert: close, from: range.to }],
         effects: closeBracketEffect.of(range.to + open.length),
         range: EditorSelection.range(range.anchor + open.length, range.head + open.length)
       };
-    let next = nextChar(state2.doc, range.head);
+    let next = nextChar(state.doc, range.head);
     if (!next || /\s/.test(next) || closeBefore.indexOf(next) > -1)
       return {
         changes: { insert: open + close, from: range.head },
@@ -22006,58 +22006,58 @@ function handleOpen(state2, open, close, closeBefore) {
       };
     return { range: dont = range };
   });
-  return dont ? null : state2.update(changes, {
+  return dont ? null : state.update(changes, {
     scrollIntoView: true,
     userEvent: "input.type"
   });
 }
-function handleClose(state2, _open, close) {
-  let dont = null, changes = state2.changeByRange((range) => {
-    if (range.empty && nextChar(state2.doc, range.head) == close)
+function handleClose(state, _open, close) {
+  let dont = null, changes = state.changeByRange((range) => {
+    if (range.empty && nextChar(state.doc, range.head) == close)
       return {
         changes: { from: range.head, to: range.head + close.length, insert: close },
         range: EditorSelection.cursor(range.head + close.length)
       };
     return dont = { range };
   });
-  return dont ? null : state2.update(changes, {
+  return dont ? null : state.update(changes, {
     scrollIntoView: true,
     userEvent: "input.type"
   });
 }
-function handleSame(state2, token, allowTriple, config3) {
+function handleSame(state, token, allowTriple, config3) {
   let stringPrefixes = config3.stringPrefixes || defaults.stringPrefixes;
-  let dont = null, changes = state2.changeByRange((range) => {
+  let dont = null, changes = state.changeByRange((range) => {
     if (!range.empty)
       return {
         changes: [{ insert: token, from: range.from }, { insert: token, from: range.to }],
         effects: closeBracketEffect.of(range.to + token.length),
         range: EditorSelection.range(range.anchor + token.length, range.head + token.length)
       };
-    let pos = range.head, next = nextChar(state2.doc, pos), start;
+    let pos = range.head, next = nextChar(state.doc, pos), start;
     if (next == token) {
-      if (nodeStart(state2, pos)) {
+      if (nodeStart(state, pos)) {
         return {
           changes: { insert: token + token, from: pos },
           effects: closeBracketEffect.of(pos + token.length),
           range: EditorSelection.cursor(pos + token.length)
         };
-      } else if (closedBracketAt(state2, pos)) {
-        let isTriple = allowTriple && state2.sliceDoc(pos, pos + token.length * 3) == token + token + token;
+      } else if (closedBracketAt(state, pos)) {
+        let isTriple = allowTriple && state.sliceDoc(pos, pos + token.length * 3) == token + token + token;
         let content2 = isTriple ? token + token + token : token;
         return {
           changes: { from: pos, to: pos + content2.length, insert: content2 },
           range: EditorSelection.cursor(pos + content2.length)
         };
       }
-    } else if (allowTriple && state2.sliceDoc(pos - 2 * token.length, pos) == token + token && (start = canStartStringAt(state2, pos - 2 * token.length, stringPrefixes)) > -1 && nodeStart(state2, start)) {
+    } else if (allowTriple && state.sliceDoc(pos - 2 * token.length, pos) == token + token && (start = canStartStringAt(state, pos - 2 * token.length, stringPrefixes)) > -1 && nodeStart(state, start)) {
       return {
         changes: { insert: token + token + token + token, from: pos },
         effects: closeBracketEffect.of(pos + token.length),
         range: EditorSelection.cursor(pos + token.length)
       };
-    } else if (state2.charCategorizer(pos)(next) != CharCategory.Word) {
-      if (canStartStringAt(state2, pos, stringPrefixes) > -1 && !probablyInString(state2, pos, token, stringPrefixes))
+    } else if (state.charCategorizer(pos)(next) != CharCategory.Word) {
+      if (canStartStringAt(state, pos, stringPrefixes) > -1 && !probablyInString(state, pos, token, stringPrefixes))
         return {
           changes: { insert: token + token, from: pos },
           effects: closeBracketEffect.of(pos + token.length),
@@ -22066,25 +22066,25 @@ function handleSame(state2, token, allowTriple, config3) {
     }
     return { range: dont = range };
   });
-  return dont ? null : state2.update(changes, {
+  return dont ? null : state.update(changes, {
     scrollIntoView: true,
     userEvent: "input.type"
   });
 }
-function nodeStart(state2, pos) {
-  let tree = syntaxTree(state2).resolveInner(pos + 1);
+function nodeStart(state, pos) {
+  let tree = syntaxTree(state).resolveInner(pos + 1);
   return tree.parent && tree.from == pos;
 }
-function probablyInString(state2, pos, quoteToken, prefixes) {
-  let node = syntaxTree(state2).resolveInner(pos, -1);
+function probablyInString(state, pos, quoteToken, prefixes) {
+  let node = syntaxTree(state).resolveInner(pos, -1);
   let maxPrefix = prefixes.reduce((m, p) => Math.max(m, p.length), 0);
   for (let i = 0; i < 5; i++) {
-    let start = state2.sliceDoc(node.from, Math.min(node.to, node.from + quoteToken.length + maxPrefix));
+    let start = state.sliceDoc(node.from, Math.min(node.to, node.from + quoteToken.length + maxPrefix));
     let quotePos = start.indexOf(quoteToken);
     if (!quotePos || quotePos > -1 && prefixes.indexOf(start.slice(0, quotePos)) > -1) {
       let first = node.firstChild;
       while (first && first.from == node.from && first.to - first.from > quoteToken.length + quotePos) {
-        if (state2.sliceDoc(first.to - quoteToken.length, first.to) == quoteToken)
+        if (state.sliceDoc(first.to - quoteToken.length, first.to) == quoteToken)
           return false;
         first = first.firstChild;
       }
@@ -22097,13 +22097,13 @@ function probablyInString(state2, pos, quoteToken, prefixes) {
   }
   return false;
 }
-function canStartStringAt(state2, pos, prefixes) {
-  let charCat = state2.charCategorizer(pos);
-  if (charCat(state2.sliceDoc(pos - 1, pos)) != CharCategory.Word)
+function canStartStringAt(state, pos, prefixes) {
+  let charCat = state.charCategorizer(pos);
+  if (charCat(state.sliceDoc(pos - 1, pos)) != CharCategory.Word)
     return pos;
   for (let prefix of prefixes) {
     let start = pos - prefix.length;
-    if (state2.sliceDoc(start, pos) == prefix && charCat(state2.sliceDoc(start - 1, start)) != CharCategory.Word)
+    if (state.sliceDoc(start, pos) == prefix && charCat(state.sliceDoc(start - 1, start)) != CharCategory.Word)
       return start;
   }
   return -1;
@@ -22129,7 +22129,7 @@ var completionKeymap = [
   { key: "PageUp", run: /* @__PURE__ */ moveCompletionSelection(false, "page") },
   { key: "Enter", run: acceptCompletion }
 ];
-var completionKeymapExt = /* @__PURE__ */ Prec.highest(/* @__PURE__ */ keymap.computeN([completionConfig], (state2) => state2.facet(completionConfig).defaultKeymap ? [completionKeymap] : []));
+var completionKeymapExt = /* @__PURE__ */ Prec.highest(/* @__PURE__ */ keymap.computeN([completionConfig], (state) => state.facet(completionConfig).defaultKeymap ? [completionKeymap] : []));
 
 // node_modules/@codemirror/lang-python/dist/index.js
 var cache = /* @__PURE__ */ new NodeWeakMap();
@@ -22512,8 +22512,8 @@ var pythonLanguage = /* @__PURE__ */ LRLanguage.define({
       }),
       /* @__PURE__ */ foldNodeProp.add({
         "ArrayExpression DictionaryExpression SetExpression TupleExpression": foldInside,
-        Body: (node, state2) => ({ from: node.from + 1, to: node.to - (node.to == state2.doc.length ? 0 : 1) }),
-        "String FormatString": (node, state2) => ({ from: state2.doc.lineAt(node.from).to, to: node.to })
+        Body: (node, state) => ({ from: node.from + 1, to: node.to - (node.to == state.doc.length ? 0 : 1) }),
+        "String FormatString": (node, state) => ({ from: state.doc.lineAt(node.from).to, to: node.to })
       })
     ]
   }),
@@ -22856,19 +22856,19 @@ function createLineDialog(view) {
     let match = /^([+-])?(\d+)?(:\d+)?(%)?$/.exec(input.value);
     if (!match)
       return;
-    let { state: state2 } = view, startLine = state2.doc.lineAt(state2.selection.main.head);
+    let { state } = view, startLine = state.doc.lineAt(state.selection.main.head);
     let [, sign, ln, cl, percent] = match;
     let col = cl ? +cl.slice(1) : 0;
     let line2 = ln ? +ln : startLine.number;
     if (ln && percent) {
       let pc = line2 / 100;
       if (sign)
-        pc = pc * (sign == "-" ? -1 : 1) + startLine.number / state2.doc.lines;
-      line2 = Math.round(state2.doc.lines * pc);
+        pc = pc * (sign == "-" ? -1 : 1) + startLine.number / state.doc.lines;
+      line2 = Math.round(state.doc.lines * pc);
     } else if (ln && sign) {
       line2 = line2 * (sign == "-" ? -1 : 1) + startLine.number;
     }
-    let docLine = state2.doc.line(Math.max(1, Math.min(state2.doc.lines, line2)));
+    let docLine = state.doc.line(Math.max(1, Math.min(state.doc.lines, line2)));
     let selection = EditorSelection.cursor(docLine.from + Math.max(0, Math.min(col, docLine.length)));
     view.dispatch({
       effects: [dialogEffect.of(false), EditorView.scrollIntoView(selection.from, { y: "center" })],
@@ -22944,11 +22944,11 @@ function highlightSelectionMatches(options) {
 }
 var matchDeco = /* @__PURE__ */ Decoration.mark({ class: "cm-selectionMatch" });
 var mainMatchDeco = /* @__PURE__ */ Decoration.mark({ class: "cm-selectionMatch cm-selectionMatch-main" });
-function insideWordBoundaries(check, state2, from, to) {
-  return (from == 0 || check(state2.sliceDoc(from - 1, from)) != CharCategory.Word) && (to == state2.doc.length || check(state2.sliceDoc(to, to + 1)) != CharCategory.Word);
+function insideWordBoundaries(check, state, from, to) {
+  return (from == 0 || check(state.sliceDoc(from - 1, from)) != CharCategory.Word) && (to == state.doc.length || check(state.sliceDoc(to, to + 1)) != CharCategory.Word);
 }
-function insideWord(check, state2, from, to) {
-  return check(state2.sliceDoc(from, from + 1)) == CharCategory.Word && check(state2.sliceDoc(to - 1, to)) == CharCategory.Word;
+function insideWord(check, state, from, to) {
+  return check(state.sliceDoc(from, from + 1)) == CharCategory.Word && check(state.sliceDoc(to - 1, to)) == CharCategory.Word;
 }
 var matchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
   constructor(view) {
@@ -22960,39 +22960,39 @@ var matchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
   }
   getDeco(view) {
     let conf = view.state.facet(highlightConfig);
-    let { state: state2 } = view, sel = state2.selection;
+    let { state } = view, sel = state.selection;
     if (sel.ranges.length > 1)
       return Decoration.none;
     let range = sel.main, query, check = null;
     if (range.empty) {
       if (!conf.highlightWordAroundCursor)
         return Decoration.none;
-      let word = state2.wordAt(range.head);
+      let word = state.wordAt(range.head);
       if (!word)
         return Decoration.none;
-      check = state2.charCategorizer(range.head);
-      query = state2.sliceDoc(word.from, word.to);
+      check = state.charCategorizer(range.head);
+      query = state.sliceDoc(word.from, word.to);
     } else {
       let len = range.to - range.from;
       if (len < conf.minSelectionLength || len > 200)
         return Decoration.none;
       if (conf.wholeWords) {
-        query = state2.sliceDoc(range.from, range.to);
-        check = state2.charCategorizer(range.head);
-        if (!(insideWordBoundaries(check, state2, range.from, range.to) && insideWord(check, state2, range.from, range.to)))
+        query = state.sliceDoc(range.from, range.to);
+        check = state.charCategorizer(range.head);
+        if (!(insideWordBoundaries(check, state, range.from, range.to) && insideWord(check, state, range.from, range.to)))
           return Decoration.none;
       } else {
-        query = state2.sliceDoc(range.from, range.to);
+        query = state.sliceDoc(range.from, range.to);
         if (!query)
           return Decoration.none;
       }
     }
     let deco = [];
     for (let part of view.visibleRanges) {
-      let cursor = new SearchCursor(state2.doc, query, part.from, part.to);
+      let cursor = new SearchCursor(state.doc, query, part.from, part.to);
       while (!cursor.next().done) {
         let { from, to } = cursor.value;
-        if (!check || insideWordBoundaries(check, state2, from, to)) {
+        if (!check || insideWordBoundaries(check, state, from, to)) {
           if (range.empty && from <= range.from && to >= range.to)
             deco.push(mainMatchDeco.range(from, to));
           else if (from >= range.to || to <= range.from)
@@ -23011,29 +23011,29 @@ var defaultTheme = /* @__PURE__ */ EditorView.baseTheme({
   ".cm-selectionMatch": { backgroundColor: "#99ff7780" },
   ".cm-searchMatch .cm-selectionMatch": { backgroundColor: "transparent" }
 });
-var selectWord = ({ state: state2, dispatch }) => {
-  let { selection } = state2;
-  let newSel = EditorSelection.create(selection.ranges.map((range) => state2.wordAt(range.head) || EditorSelection.cursor(range.head)), selection.mainIndex);
+var selectWord = ({ state, dispatch }) => {
+  let { selection } = state;
+  let newSel = EditorSelection.create(selection.ranges.map((range) => state.wordAt(range.head) || EditorSelection.cursor(range.head)), selection.mainIndex);
   if (newSel.eq(selection))
     return false;
-  dispatch(state2.update({ selection: newSel }));
+  dispatch(state.update({ selection: newSel }));
   return true;
 };
-function findNextOccurrence(state2, query) {
-  let { main, ranges } = state2.selection;
-  let word = state2.wordAt(main.head), fullWord = word && word.from == main.from && word.to == main.to;
-  for (let cycled = false, cursor = new SearchCursor(state2.doc, query, ranges[ranges.length - 1].to); ; ) {
+function findNextOccurrence(state, query) {
+  let { main, ranges } = state.selection;
+  let word = state.wordAt(main.head), fullWord = word && word.from == main.from && word.to == main.to;
+  for (let cycled = false, cursor = new SearchCursor(state.doc, query, ranges[ranges.length - 1].to); ; ) {
     cursor.next();
     if (cursor.done) {
       if (cycled)
         return null;
-      cursor = new SearchCursor(state2.doc, query, 0, Math.max(0, ranges[ranges.length - 1].from - 1));
+      cursor = new SearchCursor(state.doc, query, 0, Math.max(0, ranges[ranges.length - 1].from - 1));
       cycled = true;
     } else {
       if (cycled && ranges.some((r) => r.from == cursor.value.from))
         continue;
       if (fullWord) {
-        let word2 = state2.wordAt(cursor.value.from);
+        let word2 = state.wordAt(cursor.value.from);
         if (!word2 || word2.from != cursor.value.from || word2.to != cursor.value.to)
           continue;
       }
@@ -23041,18 +23041,18 @@ function findNextOccurrence(state2, query) {
     }
   }
 }
-var selectNextOccurrence = ({ state: state2, dispatch }) => {
-  let { ranges } = state2.selection;
+var selectNextOccurrence = ({ state, dispatch }) => {
+  let { ranges } = state.selection;
   if (ranges.some((sel) => sel.from === sel.to))
-    return selectWord({ state: state2, dispatch });
-  let searchedText = state2.sliceDoc(ranges[0].from, ranges[0].to);
-  if (state2.selection.ranges.some((r) => state2.sliceDoc(r.from, r.to) != searchedText))
+    return selectWord({ state, dispatch });
+  let searchedText = state.sliceDoc(ranges[0].from, ranges[0].to);
+  if (state.selection.ranges.some((r) => state.sliceDoc(r.from, r.to) != searchedText))
     return false;
-  let range = findNextOccurrence(state2, searchedText);
+  let range = findNextOccurrence(state, searchedText);
   if (!range)
     return false;
-  dispatch(state2.update({
-    selection: state2.selection.addRange(EditorSelection.range(range.from, range.to), false),
+  dispatch(state.update({
+    selection: state.selection.addRange(EditorSelection.range(range.from, range.to), false),
     effects: EditorView.scrollIntoView(range.to)
   }));
   return true;
@@ -23106,8 +23106,8 @@ var SearchQuery = class {
   Get a search cursor for this query, searching through the given
   range in the given state.
   */
-  getCursor(state2, from = 0, to) {
-    let st = state2.doc ? state2 : EditorState.create({ doc: state2 });
+  getCursor(state, from = 0, to) {
+    let st = state.doc ? state : EditorState.create({ doc: state });
     if (to == null)
       to = st.doc.length;
     return this.regexp ? regexpCursor(this, st, from, to) : stringCursor(this, st, from, to);
@@ -23118,8 +23118,8 @@ var QueryType2 = class {
     this.spec = spec;
   }
 };
-function stringCursor(spec, state2, from, to) {
-  return new SearchCursor(state2.doc, spec.unquoted, from, to, spec.caseSensitive ? void 0 : (x) => x.toLowerCase(), spec.wholeWord ? stringWordTest(state2.doc, state2.charCategorizer(state2.selection.main.head)) : void 0);
+function stringCursor(spec, state, from, to) {
+  return new SearchCursor(state.doc, spec.unquoted, from, to, spec.caseSensitive ? void 0 : (x) => x.toLowerCase(), spec.wholeWord ? stringWordTest(state.doc, state.charCategorizer(state.selection.main.head)) : void 0);
 }
 function stringWordTest(doc2, categorizer) {
   return (from, to, buf, bufPos) => {
@@ -23134,20 +23134,20 @@ var StringQuery = class extends QueryType2 {
   constructor(spec) {
     super(spec);
   }
-  nextMatch(state2, curFrom, curTo) {
-    let cursor = stringCursor(this.spec, state2, curTo, state2.doc.length).nextOverlapping();
+  nextMatch(state, curFrom, curTo) {
+    let cursor = stringCursor(this.spec, state, curTo, state.doc.length).nextOverlapping();
     if (cursor.done) {
-      let end = Math.min(state2.doc.length, curFrom + this.spec.unquoted.length);
-      cursor = stringCursor(this.spec, state2, 0, end).nextOverlapping();
+      let end = Math.min(state.doc.length, curFrom + this.spec.unquoted.length);
+      cursor = stringCursor(this.spec, state, 0, end).nextOverlapping();
     }
     return cursor.done || cursor.value.from == curFrom && cursor.value.to == curTo ? null : cursor.value;
   }
   // Searching in reverse is, rather than implementing an inverted search
   // cursor, done by scanning chunk after chunk forward.
-  prevMatchInRange(state2, from, to) {
+  prevMatchInRange(state, from, to) {
     for (let pos = to; ; ) {
       let start = Math.max(from, pos - 1e4 - this.spec.unquoted.length);
-      let cursor = stringCursor(this.spec, state2, start, pos), range = null;
+      let cursor = stringCursor(this.spec, state, start, pos), range = null;
       while (!cursor.nextOverlapping().done)
         range = cursor.value;
       if (range)
@@ -23157,17 +23157,17 @@ var StringQuery = class extends QueryType2 {
       pos -= 1e4;
     }
   }
-  prevMatch(state2, curFrom, curTo) {
-    let found = this.prevMatchInRange(state2, 0, curFrom);
+  prevMatch(state, curFrom, curTo) {
+    let found = this.prevMatchInRange(state, 0, curFrom);
     if (!found)
-      found = this.prevMatchInRange(state2, Math.max(0, curTo - this.spec.unquoted.length), state2.doc.length);
+      found = this.prevMatchInRange(state, Math.max(0, curTo - this.spec.unquoted.length), state.doc.length);
     return found && (found.from != curFrom || found.to != curTo) ? found : null;
   }
   getReplacement(_result) {
     return this.spec.unquote(this.spec.replace);
   }
-  matchAll(state2, limit) {
-    let cursor = stringCursor(this.spec, state2, 0, state2.doc.length), ranges = [];
+  matchAll(state, limit) {
+    let cursor = stringCursor(this.spec, state, 0, state.doc.length), ranges = [];
     while (!cursor.next().done) {
       if (ranges.length >= limit)
         return null;
@@ -23175,16 +23175,16 @@ var StringQuery = class extends QueryType2 {
     }
     return ranges;
   }
-  highlight(state2, from, to, add2) {
-    let cursor = stringCursor(this.spec, state2, Math.max(0, from - this.spec.unquoted.length), Math.min(to + this.spec.unquoted.length, state2.doc.length));
+  highlight(state, from, to, add2) {
+    let cursor = stringCursor(this.spec, state, Math.max(0, from - this.spec.unquoted.length), Math.min(to + this.spec.unquoted.length, state.doc.length));
     while (!cursor.next().done)
       add2(cursor.value.from, cursor.value.to);
   }
 };
-function regexpCursor(spec, state2, from, to) {
-  return new RegExpCursor(state2.doc, spec.search, {
+function regexpCursor(spec, state, from, to) {
+  return new RegExpCursor(state.doc, spec.search, {
     ignoreCase: !spec.caseSensitive,
-    test: spec.wholeWord ? regexpWordTest(state2.charCategorizer(state2.selection.main.head)) : void 0
+    test: spec.wholeWord ? regexpWordTest(state.charCategorizer(state.selection.main.head)) : void 0
   }, from, to);
 }
 function charBefore(str, index) {
@@ -23197,20 +23197,20 @@ function regexpWordTest(categorizer) {
   return (_from, _to, match) => !match[0].length || (categorizer(charBefore(match.input, match.index)) != CharCategory.Word || categorizer(charAfter(match.input, match.index)) != CharCategory.Word) && (categorizer(charAfter(match.input, match.index + match[0].length)) != CharCategory.Word || categorizer(charBefore(match.input, match.index + match[0].length)) != CharCategory.Word);
 }
 var RegExpQuery = class extends QueryType2 {
-  nextMatch(state2, curFrom, curTo) {
-    let cursor = regexpCursor(this.spec, state2, curTo, state2.doc.length).next();
+  nextMatch(state, curFrom, curTo) {
+    let cursor = regexpCursor(this.spec, state, curTo, state.doc.length).next();
     if (cursor.done)
-      cursor = regexpCursor(this.spec, state2, 0, curFrom).next();
+      cursor = regexpCursor(this.spec, state, 0, curFrom).next();
     return cursor.done ? null : cursor.value;
   }
-  prevMatchInRange(state2, from, to) {
+  prevMatchInRange(state, from, to) {
     for (let size = 1; ; size++) {
       let start = Math.max(
         from,
         to - size * 1e4
         /* FindPrev.ChunkSize */
       );
-      let cursor = regexpCursor(this.spec, state2, start, to), range = null;
+      let cursor = regexpCursor(this.spec, state, start, to), range = null;
       while (!cursor.next().done)
         range = cursor.value;
       if (range && (start == from || range.from > start + 10))
@@ -23219,8 +23219,8 @@ var RegExpQuery = class extends QueryType2 {
         return null;
     }
   }
-  prevMatch(state2, curFrom, curTo) {
-    return this.prevMatchInRange(state2, 0, curFrom) || this.prevMatchInRange(state2, curTo, state2.doc.length);
+  prevMatch(state, curFrom, curTo) {
+    return this.prevMatchInRange(state, 0, curFrom) || this.prevMatchInRange(state, curTo, state.doc.length);
   }
   getReplacement(result) {
     return this.spec.unquote(this.spec.replace).replace(/\$([$&]|\d+)/g, (m, i) => {
@@ -23236,8 +23236,8 @@ var RegExpQuery = class extends QueryType2 {
       return m;
     });
   }
-  matchAll(state2, limit) {
-    let cursor = regexpCursor(this.spec, state2, 0, state2.doc.length), ranges = [];
+  matchAll(state, limit) {
+    let cursor = regexpCursor(this.spec, state, 0, state.doc.length), ranges = [];
     while (!cursor.next().done) {
       if (ranges.length >= limit)
         return null;
@@ -23245,12 +23245,12 @@ var RegExpQuery = class extends QueryType2 {
     }
     return ranges;
   }
-  highlight(state2, from, to, add2) {
-    let cursor = regexpCursor(this.spec, state2, Math.max(
+  highlight(state, from, to, add2) {
+    let cursor = regexpCursor(this.spec, state, Math.max(
       0,
       from - 250
       /* RegExp.HighlightMargin */
-    ), Math.min(to + 250, state2.doc.length));
+    ), Math.min(to + 250, state.doc.length));
     while (!cursor.next().done)
       add2(cursor.value.from, cursor.value.to);
   }
@@ -23258,8 +23258,8 @@ var RegExpQuery = class extends QueryType2 {
 var setSearchQuery = /* @__PURE__ */ StateEffect.define();
 var togglePanel = /* @__PURE__ */ StateEffect.define();
 var searchState = /* @__PURE__ */ StateField.define({
-  create(state2) {
-    return new SearchState(defaultQuery(state2).create(), null);
+  create(state) {
+    return new SearchState(defaultQuery(state).create(), null);
   },
   update(value, tr) {
     for (let effect of tr.effects) {
@@ -23286,9 +23286,9 @@ var searchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
     this.decorations = this.highlight(view.state.field(searchState));
   }
   update(update) {
-    let state2 = update.state.field(searchState);
-    if (state2 != update.startState.field(searchState) || update.docChanged || update.selectionSet || update.viewportChanged)
-      this.decorations = this.highlight(state2);
+    let state = update.state.field(searchState);
+    if (state != update.startState.field(searchState) || update.docChanged || update.selectionSet || update.viewportChanged)
+      this.decorations = this.highlight(state);
   }
   highlight({ query, panel }) {
     if (!panel || !query.spec.valid)
@@ -23311,8 +23311,8 @@ var searchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
 });
 function searchCommand(f) {
   return (view) => {
-    let state2 = view.state.field(searchState, false);
-    return state2 && state2.query.spec.valid ? f(view, state2) : openSearchPanel(view);
+    let state = view.state.field(searchState, false);
+    return state && state.query.spec.valid ? f(view, state) : openSearchPanel(view);
   };
 }
 var findNext = /* @__PURE__ */ searchCommand((view, { query }) => {
@@ -23331,8 +23331,8 @@ var findNext = /* @__PURE__ */ searchCommand((view, { query }) => {
   return true;
 });
 var findPrevious = /* @__PURE__ */ searchCommand((view, { query }) => {
-  let { state: state2 } = view, { from } = state2.selection.main;
-  let prev = query.prevMatch(state2, from, from);
+  let { state } = view, { from } = state.selection.main;
+  let prev = query.prevMatch(state, from, from);
   if (!prev)
     return false;
   let selection = EditorSelection.single(prev.from, prev.to);
@@ -23355,46 +23355,46 @@ var selectMatches = /* @__PURE__ */ searchCommand((view, { query }) => {
   });
   return true;
 });
-var selectSelectionMatches = ({ state: state2, dispatch }) => {
-  let sel = state2.selection;
+var selectSelectionMatches = ({ state, dispatch }) => {
+  let sel = state.selection;
   if (sel.ranges.length > 1 || sel.main.empty)
     return false;
   let { from, to } = sel.main;
   let ranges = [], main = 0;
-  for (let cur2 = new SearchCursor(state2.doc, state2.sliceDoc(from, to)); !cur2.next().done; ) {
+  for (let cur2 = new SearchCursor(state.doc, state.sliceDoc(from, to)); !cur2.next().done; ) {
     if (ranges.length > 1e3)
       return false;
     if (cur2.value.from == from)
       main = ranges.length;
     ranges.push(EditorSelection.range(cur2.value.from, cur2.value.to));
   }
-  dispatch(state2.update({
+  dispatch(state.update({
     selection: EditorSelection.create(ranges, main),
     userEvent: "select.search.matches"
   }));
   return true;
 };
 var replaceNext = /* @__PURE__ */ searchCommand((view, { query }) => {
-  let { state: state2 } = view, { from, to } = state2.selection.main;
-  if (state2.readOnly)
+  let { state } = view, { from, to } = state.selection.main;
+  if (state.readOnly)
     return false;
-  let match = query.nextMatch(state2, from, from);
+  let match = query.nextMatch(state, from, from);
   if (!match)
     return false;
   let next = match;
   let changes = [], selection, replacement;
   let effects = [];
   if (next.from == from && next.to == to) {
-    replacement = state2.toText(query.getReplacement(next));
+    replacement = state.toText(query.getReplacement(next));
     changes.push({ from: next.from, to: next.to, insert: replacement });
-    next = query.nextMatch(state2, next.from, next.to);
-    effects.push(EditorView.announce.of(state2.phrase("replaced match on line $", state2.doc.lineAt(from).number) + "."));
+    next = query.nextMatch(state, next.from, next.to);
+    effects.push(EditorView.announce.of(state.phrase("replaced match on line $", state.doc.lineAt(from).number) + "."));
   }
   let changeSet = view.state.changes(changes);
   if (next) {
     selection = EditorSelection.single(next.from, next.to).map(changeSet);
     effects.push(announceMatch(view, next));
-    effects.push(state2.facet(searchConfigFacet).scrollToMatch(selection.main, view));
+    effects.push(state.facet(searchConfigFacet).scrollToMatch(selection.main, view));
   }
   view.dispatch({
     changes: changeSet,
@@ -23424,13 +23424,13 @@ var replaceAll = /* @__PURE__ */ searchCommand((view, { query }) => {
 function createSearchPanel(view) {
   return view.state.facet(searchConfigFacet).createPanel(view);
 }
-function defaultQuery(state2, fallback) {
+function defaultQuery(state, fallback) {
   var _a2, _b, _c, _d, _e;
-  let sel = state2.selection.main;
-  let selText = sel.empty || sel.to > sel.from + 100 ? "" : state2.sliceDoc(sel.from, sel.to);
+  let sel = state.selection.main;
+  let selText = sel.empty || sel.to > sel.from + 100 ? "" : state.sliceDoc(sel.from, sel.to);
   if (fallback && !selText)
     return fallback;
-  let config3 = state2.facet(searchConfigFacet);
+  let config3 = state.facet(searchConfigFacet);
   return new SearchQuery({
     search: ((_a2 = fallback === null || fallback === void 0 ? void 0 : fallback.literal) !== null && _a2 !== void 0 ? _a2 : config3.literal) ? selText : selText.replace(/\n/g, "\\n"),
     caseSensitive: (_b = fallback === null || fallback === void 0 ? void 0 : fallback.caseSensitive) !== null && _b !== void 0 ? _b : config3.caseSensitive,
@@ -23449,11 +23449,11 @@ function selectSearchInput(view) {
     input.select();
 }
 var openSearchPanel = (view) => {
-  let state2 = view.state.field(searchState, false);
-  if (state2 && state2.panel) {
+  let state = view.state.field(searchState, false);
+  if (state && state.panel) {
     let searchInput = getSearchInput(view);
     if (searchInput && searchInput != view.root.activeElement) {
-      let query = defaultQuery(view.state, state2.query.spec);
+      let query = defaultQuery(view.state, state.query.spec);
       if (query.valid)
         view.dispatch({ effects: setSearchQuery.of(query) });
       searchInput.focus();
@@ -23462,14 +23462,14 @@ var openSearchPanel = (view) => {
   } else {
     view.dispatch({ effects: [
       togglePanel.of(true),
-      state2 ? setSearchQuery.of(defaultQuery(view.state, state2.query.spec)) : StateEffect.appendConfig.of(searchExtensions)
+      state ? setSearchQuery.of(defaultQuery(view.state, state.query.spec)) : StateEffect.appendConfig.of(searchExtensions)
     ] });
   }
   return true;
 };
 var closeSearchPanel = (view) => {
-  let state2 = view.state.field(searchState, false);
-  if (!state2 || !state2.panel)
+  let state = view.state.field(searchState, false);
+  if (!state || !state.panel)
     return false;
   let panel = getPanel(view, createSearchPanel);
   if (panel && panel.dom.contains(view.root.activeElement))
@@ -23678,6 +23678,202 @@ function allowsInsertion(storage) {
   }
 }
 
+// src/paste-policy.js
+var MAX_STRING_PASTE = 500;
+var MAX_PRINT_PASTE = 300;
+var MAX_COMMENT_PASTE = 300;
+var MAX_CODE_PASTE = 60;
+var BUDGET_WINDOW_MS = 12e4;
+var BUDGET_MAX_CHARS = 120;
+var BUDGET_MAX_COUNT = 4;
+var INTERNAL_BUFFER_LIMIT = 12;
+var CODE_STATEMENT_PATTERN = /(?:^|\s)(?:def|class|for|while|if|elif|else|try|except|finally|with|import|from|return|yield|raise|lambda|async|await|global|nonlocal|assert|del)\b|;|:=|\b(?:exec|eval|compile|__import__|input)\s*\(/;
+function normalizeLineEndings(text) {
+  return String(text ?? "").replace(/\r\n?/g, "\n");
+}
+function createInternalClipboard(limit = INTERNAL_BUFFER_LIMIT) {
+  const entries = [];
+  function record(text) {
+    const normalized = normalizeLineEndings(text);
+    if (!normalized) return;
+    const existing = entries.indexOf(normalized);
+    if (existing !== -1) entries.splice(existing, 1);
+    entries.unshift(normalized);
+    if (entries.length > limit) entries.length = limit;
+  }
+  function matches(text) {
+    const normalized = normalizeLineEndings(text);
+    if (!normalized) return false;
+    return entries.includes(normalized);
+  }
+  function clear() {
+    entries.length = 0;
+  }
+  return { record, matches, clear };
+}
+function parseStringDelimiter(raw) {
+  const match = raw.match(/^[rRuUbBfF]{0,2}("""|'''|"|')/);
+  if (!match) return null;
+  const quote = match[1];
+  return {
+    prefixLength: match[0].length,
+    quote,
+    isTriple: quote.length === 3,
+    isRaw: /[rR]/.test(match[0])
+  };
+}
+function hasUnescapedClosingQuote(text, quote, isRaw) {
+  if (quote.length === 3) {
+    return text.includes(quote);
+  }
+  let escaped = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "\\" && !isRaw) {
+      escaped = !escaped;
+      continue;
+    }
+    if (ch === quote && !escaped) return true;
+    escaped = false;
+  }
+  return false;
+}
+function isSingleStringLiteral(text) {
+  const trimmed = text.trim();
+  if (trimmed.length < 2) return false;
+  const info = parseStringDelimiter(trimmed);
+  if (!info) return false;
+  const { prefixLength, quote, isTriple, isRaw } = info;
+  if (!trimmed.endsWith(quote) || trimmed.length < prefixLength + quote.length) return false;
+  const inner = trimmed.slice(prefixLength, trimmed.length - quote.length);
+  if (!isTriple && inner.includes("\n")) return false;
+  return !hasUnescapedClosingQuote(inner, quote, isRaw);
+}
+function looksLikePythonCode(text) {
+  if (CODE_STATEMENT_PATTERN.test(text)) return true;
+  const callMatches = text.match(/\b[A-Za-z_]\w*\s*\(/g);
+  if (callMatches && callMatches.length >= 2) return true;
+  if (/(?:^|\s)[A-Za-z_]\w*\s*=(?!=)\s*.+/.test(text) && text.length > 20) return true;
+  return false;
+}
+function detectInsertionContext(state, from, to = from) {
+  const doc2 = state.doc;
+  const tree = syntaxTree(state);
+  const node = tree.resolveInner(from, -1);
+  if (node.name === "Comment" && from > node.from) {
+    return { insideComment: true, insideString: false, insidePrintCall: false };
+  }
+  let current = node;
+  while (current) {
+    if (current.name === "FormatReplacement" || current.name === "Interpolation") break;
+    if (current.name === "String" || current.name === "FormatString") {
+      const raw = doc2.sliceString(current.from, current.to);
+      const info = parseStringDelimiter(raw);
+      if (info) {
+        const contentStart = current.from + info.prefixLength;
+        const hasClosing = raw.length >= info.prefixLength + info.quote.length && raw.endsWith(info.quote);
+        const contentEnd = hasClosing ? current.to - info.quote.length : current.to;
+        if (from >= contentStart && to <= contentEnd) {
+          return {
+            insideComment: false,
+            insideString: true,
+            stringQuote: info.quote,
+            isTripleString: info.isTriple,
+            isRawString: info.isRaw,
+            insidePrintCall: false
+          };
+        }
+      }
+      break;
+    }
+    current = current.parent;
+  }
+  current = tree.resolveInner(from, -1);
+  while (current) {
+    if (current.name === "ArgList" && from > current.from) {
+      const hasClosingParen = doc2.sliceString(current.to - 1, current.to) === ")";
+      if (hasClosingParen ? to < current.to : to <= current.to) {
+        const parent = current.parent;
+        if (parent?.name === "CallExpression") {
+          const callee = parent.firstChild;
+          if (callee && doc2.sliceString(callee.from, callee.to) === "print") {
+            return { insideComment: false, insideString: false, insidePrintCall: true };
+          }
+        }
+      }
+    }
+    current = current.parent;
+  }
+  return { insideComment: false, insideString: false, insidePrintCall: false };
+}
+function createPasteBudget() {
+  const history3 = [];
+  let earnedBonus = 0;
+  function prune(now) {
+    while (history3.length && now - history3[0].time > BUDGET_WINDOW_MS) {
+      history3.shift();
+    }
+  }
+  function onTyped(charCount) {
+    if (charCount > 0) earnedBonus = Math.min(BUDGET_MAX_CHARS, earnedBonus + Math.floor(charCount / 4));
+  }
+  function canSpend(chars, now = Date.now()) {
+    prune(now);
+    const usedChars = history3.reduce((sum, item) => sum + item.chars, 0);
+    const effectiveLimit = BUDGET_MAX_CHARS + earnedBonus;
+    return history3.length < BUDGET_MAX_COUNT && usedChars + chars <= effectiveLimit;
+  }
+  function spend(chars, now = Date.now()) {
+    prune(now);
+    history3.push({ time: now, chars });
+  }
+  function reset() {
+    history3.length = 0;
+    earnedBonus = 0;
+  }
+  return { onTyped, canSpend, spend, reset };
+}
+function evaluateInsertion({ text, isInternal = false, context = {}, bypass = false, budget = null, now = Date.now() }) {
+  const normalized = normalizeLineEndings(text);
+  if (!normalized || bypass || isInternal) {
+    return { allowed: true };
+  }
+  if (context.insideComment) {
+    if (normalized.includes("\n")) return { allowed: false, reason: "multiline" };
+    if (normalized.length > MAX_COMMENT_PASTE) return { allowed: false, reason: "tooLong" };
+    return { allowed: true };
+  }
+  if (context.insideString) {
+    if (normalized.length > MAX_STRING_PASTE) return { allowed: false, reason: "tooLong" };
+    if (!context.isTripleString && normalized.includes("\n")) {
+      return { allowed: false, reason: "multiline" };
+    }
+    if (context.stringQuote && hasUnescapedClosingQuote(normalized, context.stringQuote, context.isRawString)) {
+      return { allowed: false, reason: "codeLike" };
+    }
+    return { allowed: true };
+  }
+  if (context.insidePrintCall) {
+    if (normalized.includes("\n")) return { allowed: false, reason: "multiline" };
+    if (normalized.length > MAX_PRINT_PASTE) return { allowed: false, reason: "tooLong" };
+    if (isSingleStringLiteral(normalized)) return { allowed: true };
+    if (looksLikePythonCode(normalized)) return { allowed: false, reason: "codeLike" };
+    return { allowed: true };
+  }
+  if (normalized.includes("\n")) return { allowed: false, reason: "multiline" };
+  if (isSingleStringLiteral(normalized)) {
+    if (normalized.length > MAX_PRINT_PASTE) return { allowed: false, reason: "tooLong" };
+    return { allowed: true };
+  }
+  if (normalized.length > MAX_CODE_PASTE) return { allowed: false, reason: "tooLong" };
+  if (looksLikePythonCode(normalized)) return { allowed: false, reason: "codeLike" };
+  if (budget && !budget.canSpend(normalized.length, now)) {
+    return { allowed: false, reason: "rateLimit" };
+  }
+  if (budget) budget.spend(normalized.length, now);
+  return { allowed: true };
+}
+
 // src/editor.js
 var config2 = new Compartment();
 var markError = StateEffect.define();
@@ -23748,36 +23944,119 @@ function extensions(s, dark, emptyHint) {
     s.completion ? autocompletion() : []
   ];
 }
-function createEditor(parent, code, onChange, onCursor, onBlockedInsert) {
-  const blockInsert = EditorView.domEventHandlers({
-    paste(event) {
-      if (allowsInsertion()) return false;
-      event.preventDefault();
-      onBlockedInsert();
-      return true;
+function createEditor(parent, code, onChange, onCursor, onBlockedInsert, initialFile = "main.py") {
+  const internalClipboard = createInternalClipboard();
+  const pasteBudget = createPasteBudget();
+  let internalDrag = false;
+  let currentConfig = [];
+  function captureSelection(view2) {
+    const ranges = view2.state.selection.ranges;
+    const nonEmpty = ranges.filter((range) => !range.empty);
+    if (nonEmpty.length) {
+      internalClipboard.record(nonEmpty.map((range) => view2.state.sliceDoc(range.from, range.to)).join("\n"));
+    } else if (ranges.length === 1) {
+      const line = view2.state.doc.lineAt(ranges[0].from).text;
+      if (line) {
+        internalClipboard.record(line);
+        internalClipboard.record(line + "\n");
+      }
+    }
+  }
+  const clipboardHandlers = EditorView.domEventHandlers({
+    copy(_event, view2) {
+      captureSelection(view2);
+      return false;
+    },
+    cut(_event, view2) {
+      captureSelection(view2);
+      return false;
+    },
+    dragstart() {
+      internalDrag = true;
+      return false;
+    },
+    dragend() {
+      internalDrag = false;
+      return false;
     }
   });
   const filterInsert = EditorState.transactionFilter.of((transaction) => {
-    if (transaction.docChanged && (transaction.isUserEvent("input.paste") || transaction.isUserEvent("input.drop")) && !allowsInsertion()) {
-      queueMicrotask(onBlockedInsert);
-      return [];
+    if (!transaction.docChanged) return transaction;
+    const isPaste = transaction.isUserEvent("input.paste");
+    const isDrop = transaction.isUserEvent("input.drop");
+    if (!isPaste && !isDrop) return transaction;
+    if (allowsInsertion()) return transaction;
+    if (isDrop && internalDrag) {
+      internalDrag = false;
+      return transaction;
+    }
+    const insertions = [];
+    transaction.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+      const text = inserted.toString();
+      if (text) insertions.push({ fromA, toA, text });
+    });
+    if (!insertions.length) return transaction;
+    const combinedText = insertions.map((item) => item.text).join("\n");
+    const isInternal = internalClipboard.matches(combinedText) || insertions.every((item) => internalClipboard.matches(item.text));
+    if (isInternal) return transaction;
+    for (const item of insertions) {
+      const context = detectInsertionContext(transaction.startState, item.fromA, item.toA);
+      const decision = evaluateInsertion({
+        text: item.text,
+        isInternal: false,
+        context,
+        bypass: false,
+        budget: pasteBudget
+      });
+      if (!decision.allowed) {
+        queueMicrotask(() => onBlockedInsert(decision.reason));
+        return [];
+      }
     }
     return transaction;
   });
-  const baseExtensions = [blockInsert, filterInsert, errorField, history2(), drawSelection(), dropCursor(), rectangularSelection(), highlightSpecialChars(), bracketMatching(), highlightSelectionMatches(), python(), indentUnit.of("    "), EditorState.tabSize.of(4), keymap.of([...closeBracketsKeymap, indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap]), config2.of([]), EditorView.updateListener.of((update) => {
-    if (update.docChanged) onChange(update);
-    if (update.selectionSet || update.docChanged) onCursor();
-  })];
-  const makeState = (doc2) => EditorState.create({ doc: doc2, extensions: baseExtensions });
+  const baseExtensions = [
+    clipboardHandlers,
+    filterInsert,
+    errorField,
+    history2(),
+    drawSelection(),
+    dropCursor(),
+    rectangularSelection(),
+    highlightSpecialChars(),
+    bracketMatching(),
+    highlightSelectionMatches(),
+    python(),
+    indentUnit.of("    "),
+    EditorState.tabSize.of(4),
+    keymap.of([...closeBracketsKeymap, indentWithTab, ...defaultKeymap, ...historyKeymap, ...searchKeymap]),
+    EditorView.updateListener.of((update) => {
+      if (update.docChanged) onChange(update);
+      if (update.selectionSet || update.docChanged) onCursor();
+    })
+  ];
+  const makeState = (doc2) => EditorState.create({ doc: doc2, extensions: [...baseExtensions, config2.of(currentConfig)] });
   const states = /* @__PURE__ */ new Map();
-  let activeFile2 = "main.py";
+  let activeFile2 = initialFile;
   const view = new EditorView({ parent, state: makeState(code) });
   return {
     view,
-    switchFile(name2, code2) {
+    recordCopied(text) {
+      internalClipboard.record(text);
+    },
+    recordTyped(count) {
+      pasteBudget.onTyped(count);
+    },
+    switchFile(name2, fileCode) {
       states.set(activeFile2, view.state);
       activeFile2 = name2;
-      view.setState(states.get(name2) ?? makeState(code2));
+      const nextState = states.get(name2);
+      if (nextState) {
+        view.setState(nextState);
+        view.dispatch({ effects: config2.reconfigure(currentConfig) });
+      } else {
+        view.setState(makeState(fileCode));
+      }
     },
     renameFile(oldName, newName) {
       if (states.has(oldName)) {
@@ -23807,41 +24086,169 @@ function createEditor(parent, code, onChange, onCursor, onBlockedInsert) {
       view.focus();
     },
     configure(s, dark, emptyHint) {
-      view.dispatch({ effects: config2.reconfigure(extensions(s, dark, emptyHint)) });
+      currentConfig = extensions(s, dark, emptyHint);
+      view.dispatch({ effects: config2.reconfigure(currentConfig) });
     },
     getCode: () => view.state.doc.toString(),
-    setCode(code2) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code2 } });
+    setCode(nextCode) {
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: nextCode } });
     },
-    formatCode(code2) {
+    formatCode(formatted) {
       const original = view.state.doc.toString();
       let from = 0;
-      while (from < original.length && from < code2.length && original[from] === code2[from]) from++;
-      let oldEnd = original.length, newEnd = code2.length;
-      while (oldEnd > from && newEnd > from && original[oldEnd - 1] === code2[newEnd - 1]) {
+      while (from < original.length && from < formatted.length && original[from] === formatted[from]) from++;
+      let oldEnd = original.length, newEnd = formatted.length;
+      while (oldEnd > from && newEnd > from && original[oldEnd - 1] === formatted[newEnd - 1]) {
         oldEnd--;
         newEnd--;
       }
       if (from !== oldEnd || from !== newEnd) {
-        view.dispatch({ changes: { from, to: oldEnd, insert: code2.slice(from, newEnd) }, annotations: isolateHistory.of("full") });
+        view.dispatch({ changes: { from, to: oldEnd, insert: formatted.slice(from, newEnd) }, annotations: isolateHistory.of("full") });
       }
       view.focus();
     },
     cursor() {
-      const p = view.state.selection.main.head, l = view.state.doc.lineAt(p);
+      const p = view.state.selection.main.head;
+      const l = view.state.doc.lineAt(p);
       return [l.number, p - l.from + 1];
     }
   };
 }
 
 // src/files.js
-function restoreFiles(project = {}) {
-  const files2 = Array.isArray(project.files) ? project.files.filter((file) => file && validFileName(file.name) && typeof file.code === "string").map((file) => ({ name: file.name, code: file.code })) : [];
-  if (!files2.some((file) => file.name === "main.py")) files2.unshift({ name: "main.py", code: typeof project.code === "string" ? project.code : "" });
-  return files2.filter((file, index) => files2.findIndex((other) => other.name === file.name) === index);
-}
+var RESERVED_MODULE_NAMES = /* @__PURE__ */ new Set([
+  "abc",
+  "argparse",
+  "array",
+  "ast",
+  "asyncio",
+  "base64",
+  "bisect",
+  "builtins",
+  "calendar",
+  "cmath",
+  "code",
+  "codecs",
+  "collections",
+  "configparser",
+  "contextlib",
+  "copy",
+  "csv",
+  "ctypes",
+  "curses",
+  "dataclasses",
+  "datetime",
+  "decimal",
+  "difflib",
+  "dis",
+  "doctest",
+  "email",
+  "enum",
+  "errno",
+  "fnmatch",
+  "fractions",
+  "functools",
+  "gc",
+  "getopt",
+  "getpass",
+  "glob",
+  "graphlib",
+  "gzip",
+  "hashlib",
+  "heapq",
+  "html",
+  "http",
+  "importlib",
+  "inspect",
+  "io",
+  "itertools",
+  "js",
+  "json",
+  "keyword",
+  "linecache",
+  "locale",
+  "logging",
+  "math",
+  "micropip",
+  "mmap",
+  "numbers",
+  "operator",
+  "os",
+  "pathlib",
+  "pdb",
+  "pickle",
+  "pkgutil",
+  "platform",
+  "pprint",
+  "profile",
+  "pyodide",
+  "queue",
+  "random",
+  "re",
+  "secrets",
+  "select",
+  "selectors",
+  "shlex",
+  "shutil",
+  "signal",
+  "site",
+  "socket",
+  "sqlite3",
+  "ssl",
+  "stat",
+  "statistics",
+  "string",
+  "struct",
+  "subprocess",
+  "sys",
+  "sysconfig",
+  "tarfile",
+  "tempfile",
+  "textwrap",
+  "threading",
+  "time",
+  "timeit",
+  "tkinter",
+  "tokenize",
+  "tomllib",
+  "traceback",
+  "turtle",
+  "types",
+  "typing",
+  "unicodedata",
+  "unittest",
+  "urllib",
+  "uuid",
+  "venv",
+  "warnings",
+  "weakref",
+  "xml",
+  "zipfile",
+  "zlib",
+  "zoneinfo"
+]);
 function validFileName(name2) {
   return typeof name2 === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,59}\.py$/.test(name2);
+}
+function isReservedModuleName(name2) {
+  if (!validFileName(name2)) return false;
+  return RESERVED_MODULE_NAMES.has(name2.slice(0, -3));
+}
+function validateFileName(rawName, existingNames = [], currentName = null) {
+  const trimmed = String(rawName ?? "").trim();
+  const name2 = trimmed && !trimmed.includes(".") ? trimmed + ".py" : trimmed;
+  if (!validFileName(name2)) return { ok: false, error: "fileNameInvalid", name: name2 };
+  if (name2 === "main.py" && currentName !== "main.py") return { ok: false, error: "fileNameDuplicate", name: name2 };
+  if (isReservedModuleName(name2)) return { ok: false, error: "fileNameReserved", name: name2 };
+  if (name2 !== currentName && existingNames.includes(name2)) return { ok: false, error: "fileNameDuplicate", name: name2 };
+  return { ok: true, name: name2 };
+}
+function restoreFiles(project = {}) {
+  const files2 = Array.isArray(project.files) ? project.files.filter((file) => file && validFileName(file.name) && typeof file.code === "string").map((file) => ({ name: file.name, code: file.code })) : [];
+  if (!files2.some((file) => file.name === "main.py")) {
+    files2.unshift({ name: "main.py", code: typeof project.code === "string" ? project.code : "" });
+  }
+  return files2.filter((file, index) => files2.findIndex((other) => other.name === file.name) === index);
 }
 
 // src/activity.js
@@ -23966,8 +24373,456 @@ function recordTyping(db2, month, day, count, sessionId) {
 
 // src/i18n.js
 var dictionaries = {
-  ru: { enableExpected: "\u041F\u0440\u043E\u0432\u0435\u0440\u044F\u0442\u044C \u043E\u0442\u0432\u0435\u0442", expectedLabel: "\u041E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0439 \u043E\u0442\u0432\u0435\u0442", expectedHelp: "\u041F\u0443\u0441\u0442\u043E\u0435 \u043F\u043E\u043B\u0435 \u2014 \u043F\u0443\u0441\u0442\u043E\u0439 \u0432\u044B\u0432\u043E\u0434. \u041F\u0440\u043E\u0431\u0435\u043B\u044B \u0432\u0430\u0436\u043D\u044B; \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 \u043F\u0435\u0440\u0435\u043D\u043E\u0441 \u0441\u0442\u0440\u043E\u043A\u0438 \u043D\u0435 \u0443\u0447\u0438\u0442\u044B\u0432\u0430\u0435\u0442\u0441\u044F.", answerMatch: "\u0421\u043E\u0432\u043F\u0430\u043B\u043E", answerMismatch: "\u041D\u0435 \u0441\u043E\u0432\u043F\u0430\u043B\u043E", answerUnchecked: "\u041E\u0442\u0432\u0435\u0442 \u043D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u0435\u043D: \u0432\u044B\u0432\u043E\u0434 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D", answerSummary: "\u0421\u043E\u0432\u043F\u0430\u043B\u043E: {matched} \u0438\u0437 {checked}", helpTitle: "\u0421\u043F\u0440\u0430\u0432\u043A\u0430", helpIntro: "\u041A\u043E\u0440\u043E\u0442\u043A\u043E \u043E \u0433\u043B\u0430\u0432\u043D\u043E\u043C", helpRunTitle: "\u0417\u0430\u043F\u0443\u0441\u043A \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B", helpRunText: "\u041D\u0430\u0436\u043C\u0438 \xAB\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C\xBB \u0438\u043B\u0438 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u0441\u043E\u0447\u0435\u0442\u0430\u043D\u0438\u0435 \u043A\u043B\u0430\u0432\u0438\u0448.", helpTestsTitle: "\u0422\u0435\u0441\u0442\u044B \u0441 \u0432\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u0434\u0430\u043D\u043D\u044B\u043C\u0438", helpTestsText: "\u0412\u0432\u043E\u0434\u0438 \u043A\u0430\u0436\u0434\u044B\u0439 \u043E\u0442\u0432\u0435\u0442 \u0441 \u043D\u043E\u0432\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0438. \u0414\u043E\u0431\u0430\u0432\u043B\u044F\u0439 \u0442\u0435\u0441\u0442\u044B \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \xAB+\xBB \u0438 \u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0439 \u0438\u0445 \u0432\u043C\u0435\u0441\u0442\u0435.", helpExpectedTitle: "\u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u043E\u0442\u0432\u0435\u0442\u0430", helpExpectedText: "\u0412\u043A\u043B\u044E\u0447\u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u0438 \u0443\u043A\u0430\u0436\u0438 \u043E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0439 \u0432\u044B\u0432\u043E\u0434. \u0420\u0435\u0434\u0430\u043A\u0442\u043E\u0440 \u043F\u043E\u043A\u0430\u0436\u0435\u0442, \u0441\u043E\u0432\u043F\u0430\u043B \u043B\u0438 \u043E\u0442\u0432\u0435\u0442.", helpToolsTitle: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0441 \u043A\u043E\u0434\u043E\u043C", helpToolsText: "\u041A\u043D\u043E\u043F\u043A\u0438 \u043D\u0430\u0434 \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u043E\u043C \u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u0443\u044E\u0442 \u0438 \u043A\u043E\u043F\u0438\u0440\u0443\u044E\u0442 \u043A\u043E\u0434. \u041F\u0440\u043E\u0435\u043A\u0442\u044B \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u043C \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.", themeSakura: "\u0421\u0430\u043A\u0443\u0440\u0430", themeGraphite: "\u0413\u0440\u0430\u0444\u0438\u0442", confirmClear: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C", confirmDelete: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C", testsLabel: "\u0422\u0435\u0441\u0442\u044B", addTest: "\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0442\u0435\u0441\u0442", testActions: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0441 \u0442\u0435\u0441\u0442\u0430\u043C\u0438", clearCurrentTest: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u044D\u0442\u043E\u0442 \u0442\u0435\u0441\u0442", clearAllTests: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0441\u0435 \u0442\u0435\u0441\u0442\u044B", clearAllTestsConfirm: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0438 \u043E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0435 \u043E\u0442\u0432\u0435\u0442\u044B \u0432\u043E \u0432\u0441\u0435\u0445 \u0442\u0435\u0441\u0442\u0430\u0445?", deleteTest: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u044D\u0442\u043E\u0442 \u0442\u0435\u0441\u0442", deleteTestConfirm: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0442\u0435\u0441\u0442 {number} \u0438 \u0435\u0433\u043E \u0434\u0430\u043D\u043D\u044B\u0435?", testFilled: "\u0435\u0441\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435", themes: "\u0422\u0435\u043C\u044B", general: "\u041E\u0431\u0449\u0438\u0435", settingsCategories: "\u0420\u0430\u0437\u0434\u0435\u043B\u044B \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A", themeHelp: "\u041E\u0434\u043D\u0430 \u0442\u0435\u043C\u0430 \u0434\u043B\u044F \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430, \u043A\u043E\u0434\u0430 \u0438 \u0442\u0435\u0440\u043C\u0438\u043D\u0430\u043B\u0430.", themeLight: "\u0421\u0432\u0435\u0442\u043B\u0430\u044F", themeDark: "\u0422\u0451\u043C\u043D\u0430\u044F", themeMidnight: "\u041F\u043E\u043B\u043D\u043E\u0447\u044C", themeForest: "\u041B\u0435\u0441", themeOrchid: "\u041E\u0440\u0445\u0438\u0434\u0435\u044F", themeSand: "\u041F\u0435\u0441\u043E\u043A", themeGlacier: "\u041B\u0435\u0434\u043D\u0438\u043A", run: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C", projects: "\u041F\u0440\u043E\u0435\u043A\u0442\u044B", backToProjects: "\u041A \u043F\u0440\u043E\u0435\u043A\u0442\u0430\u043C", projectsLocal: "\u041A\u043E\u0434 \u0438 \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0445\u0440\u0430\u043D\u044F\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u043C \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.", newProject: "\u041D\u043E\u0432\u044B\u0439 \u043F\u0440\u043E\u0435\u043A\u0442", monthlyActivity: "\u0417\u0430 \u043C\u0435\u0441\u044F\u0446", practiceDays: "\u0414\u043D\u0435\u0439 \u043F\u0440\u0430\u043A\u0442\u0438\u043A\u0438", practiceWeek: "\u0417\u0430 7 \u0434\u043D\u0435\u0439", practiceMonth: "\u0417\u0430 30 \u0434\u043D\u0435\u0439", practiceProgress: "{count} \u0438\u0437 {target} \u0434\u043D\u0435\u0439", practiceCharacters: "{count} \u0438\u0437 {target} \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432", linesAdded: "\u0421\u0442\u0440\u043E\u043A \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E", programRuns: "\u0417\u0430\u043F\u0443\u0441\u043A\u043E\u0432 \u043A\u043E\u0434\u0430", testRuns: "\u0422\u0435\u0441\u0442\u043E\u0432 \u0441 \u0432\u0432\u043E\u0434\u043E\u043C", projectList: "\u041C\u043E\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u044B", emptyProjects: "\u041F\u0440\u043E\u0435\u043A\u0442\u043E\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442", emptyProjectsHelp: "\u0421\u043E\u0437\u0434\u0430\u0439 \u043F\u0440\u043E\u0435\u043A\u0442, \u0447\u0442\u043E\u0431\u044B \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u0432\u043E\u0439 \u043F\u0435\u0440\u0432\u044B\u0439 main.py.", projectName: "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u043F\u0440\u043E\u0435\u043A\u0442\u0430", cancelProject: "\u041E\u0442\u043C\u0435\u043D\u0430", createProject: "\u0421\u043E\u0437\u0434\u0430\u0442\u044C", renameProject: "\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442", saveProjectName: "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C", openProject: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C", projectUnavailable: "\u042D\u0442\u043E\u0442 \u043F\u0440\u043E\u0435\u043A\u0442 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.", recoveredSuffix: " (\u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D)", recoveredCopy: "\u0418\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u044B \u0432 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u043C \u043F\u0440\u043E\u0435\u043A\u0442\u0435: \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u043F\u0440\u043E\u0435\u043A\u0442 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432 \u0434\u0440\u0443\u0433\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435.", deleteProject: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442", deleteProjectConfirm: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442 \xAB{name}\xBB \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u0435\u0433\u043E \u043A\u043E\u0434\u043E\u043C \u0438 \u0432\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u0434\u0430\u043D\u043D\u044B\u043C\u0438?", runAll: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u0432\u0441\u0435", copyCode: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434", formatCode: "\u0424\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434", formatting: "\u0424\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435 \u043A\u043E\u0434\u0430\u2026", formatDone: "\u041A\u043E\u0434 \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D", formatUnchanged: "\u041A\u043E\u0434 \u0443\u0436\u0435 \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D", formatSyntaxError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434. \u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0441\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441 \u0438 \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0441\u043D\u043E\u0432\u0430.", formatUnavailable: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.", formatChanged: "\u041A\u043E\u0434 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.", codeCopied: "\u041A\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D", batchProgress: "\u0422\u0435\u0441\u0442 {number} \u0438\u0437 {total}", batchRunning: "\u0412\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F", batchPassed: "\u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A", batchResultStopped: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D", batchSummary: "\u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A: {passed} \u0438\u0437 {total}", batchStopped: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u043E. \u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A: {passed} \u0438\u0437 {total}", inputSets: "\u0422\u0435\u0441\u0442\u044B \u0441 \u0432\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u0434\u0430\u043D\u043D\u044B\u043C\u0438", inputSetDefault: "\u0422\u0435\u0441\u0442 {number}", workspaceTools: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u0430", editorPlaceholder: "\u041D\u0430\u043F\u0438\u0448\u0438 \u0437\u0434\u0435\u0441\u044C \u043A\u043E\u0434 \u043D\u0430 Python", terminal: "\u0422\u0435\u0440\u043C\u0438\u043D\u0430\u043B", waitingAnswer: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0436\u0434\u0451\u0442 \u043E\u0442\u0432\u0435\u0442", lastInput: "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 {line}", blankInput: "(\u043F\u0443\u0441\u0442\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430)", errorAt: "\u0421\u0442\u0440\u043E\u043A\u0430 {line}", whatToCheck: "\u0427\u0442\u043E \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C", resizeConsole: "\u0420\u0430\u0437\u043C\u0435\u0440 \u043A\u043E\u043D\u0441\u043E\u043B\u0438", outputCleared: "\u0412\u044B\u0432\u043E\u0434 \u043E\u0447\u0438\u0449\u0435\u043D", noOutput: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0432\u0435\u043B\u0430", dockBottom: "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u043D\u0441\u043E\u043B\u044C \u0432\u043D\u0438\u0437", dockRight: "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u043D\u0441\u043E\u043B\u044C \u0432\u043F\u0440\u0430\u0432\u043E", stop: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C", close: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C", output: "\u0412\u044B\u0432\u043E\u0434", inputData: "\u0412\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435", inputHelp: "\u041F\u0443\u0441\u0442\u044B\u0435 \u0441\u0442\u0440\u043E\u043A\u0438 \u0442\u043E\u0436\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u044E\u0442\u0441\u044F \u0432 input().", inputMode: "\u0420\u0435\u0436\u0438\u043C \u0432\u0432\u043E\u0434\u0430", consoleInput: "\u041E\u0442\u0432\u0435\u0442 \u0434\u043B\u044F Python", answerPlaceholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043E\u0442\u0432\u0435\u0442", clearOutput: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u044B\u0432\u043E\u0434", inputCount: "\u0421\u0442\u0440\u043E\u043A: {count}", clearInput: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435", clearInputConfirm: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0438 \u043E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0439 \u043E\u0442\u0432\u0435\u0442?", settings: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438", newFile: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u0434", openFile: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0444\u0430\u0439\u043B", download: "\u0421\u043A\u0430\u0447\u0430\u0442\u044C \u0444\u0430\u0439\u043B", restart: "\u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C Python", retry: "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C", console: "\u041A\u043E\u043D\u0441\u043E\u043B\u044C", clear: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C", copy: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C", interactive: "\u0418\u043D\u0442\u0435\u0440\u0430\u043A\u0442\u0438\u0432\u043D\u043E", prepared: "\u0412\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435", inputLabel: "\u041E\u0434\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 \u043D\u0430 \u043E\u0442\u0432\u0435\u0442", inputPlaceholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0437\u0434\u0435\u0441\u044C\u2026", emptyOutput: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443, \u0447\u0442\u043E\u0431\u044B \u0443\u0432\u0438\u0434\u0435\u0442\u044C \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442", send: "\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C", preferences: "\u0420\u0430\u0431\u043E\u0447\u0435\u0435 \u043F\u0440\u043E\u0441\u0442\u0440\u0430\u043D\u0441\u0442\u0432\u043E", system: "\u0421\u0438\u0441\u0442\u0435\u043C\u043D\u0430\u044F", fontSize: "\u0420\u0430\u0437\u043C\u0435\u0440 \u0448\u0440\u0438\u0444\u0442\u0430", lineHeight: "\u041C\u0435\u0436\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0439 \u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B", consoleFont: "\u0420\u0430\u0437\u043C\u0435\u0440 \u0448\u0440\u0438\u0444\u0442\u0430 \u043A\u043E\u043D\u0441\u043E\u043B\u0438", editor: "\u0420\u0435\u0434\u0430\u043A\u0442\u043E\u0440", lineNumbers: "\u041D\u043E\u043C\u0435\u0440\u0430 \u0441\u0442\u0440\u043E\u043A", activeLine: "\u0410\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430", closeBrackets: "\u0410\u0432\u0442\u043E\u0437\u0430\u043A\u0440\u044B\u0442\u0438\u0435 \u0441\u043A\u043E\u0431\u043E\u043A", autoIndent: "\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u043E\u0442\u0441\u0442\u0443\u043F\u044B", wrap: "\u041F\u0435\u0440\u0435\u043D\u043E\u0441 \u0441\u0442\u0440\u043E\u043A", whitespace: "\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u043F\u0440\u043E\u0431\u0435\u043B\u044B", completion: "\u0410\u0432\u0442\u043E\u0434\u043E\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435", workspace: "\u0420\u0430\u0431\u043E\u0447\u0435\u0435 \u043F\u0440\u043E\u0441\u0442\u0440\u0430\u043D\u0441\u0442\u0432\u043E", position: "\u041F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043A\u043E\u043D\u0441\u043E\u043B\u0438", bottom: "\u0421\u043D\u0438\u0437\u0443", right: "\u0421\u043F\u0440\u0430\u0432\u0430", language: "\u042F\u0437\u044B\u043A", hints: "\u041E\u0431\u044A\u044F\u0441\u043D\u0435\u043D\u0438\u044F \u043E\u0448\u0438\u0431\u043E\u043A", reset: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438", loading: "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 Python\u2026", initializing: "\u0418\u043D\u0438\u0446\u0438\u0430\u043B\u0438\u0437\u0430\u0446\u0438\u044F Python\u2026", ready: "Python \u0433\u043E\u0442\u043E\u0432", running: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F", waiting: "\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435 \u0432\u0432\u043E\u0434\u0430", stopping: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0430\u2026", error: "\u041E\u0448\u0438\u0431\u043A\u0430 Python", saved: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E", saveLocal: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u043E", saveFailed: "\u041D\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E", saveUnavailable: "\u041D\u0435\u0442 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F", saving: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435\u2026", storageBlocked: "\u0417\u0430\u043A\u0440\u043E\u0439 \u0434\u0440\u0443\u0433\u0438\u0435 \u0432\u043A\u043B\u0430\u0434\u043A\u0438 BYTE \u0438 \u043E\u0431\u043D\u043E\u0432\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0447\u0442\u043E\u0431\u044B \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0442\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u044B.", storageError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435. \u0421\u043A\u043E\u043F\u0438\u0440\u0443\u0439 \u043A\u043E\u0434, \u0447\u0442\u043E\u0431\u044B \u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u0442\u0435\u0440\u044F\u0442\u044C.", isolation: "\u0418\u043D\u0442\u0435\u0440\u0430\u043A\u0442\u0438\u0432\u043D\u044B\u0439 \u0432\u0432\u043E\u0434 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D: \u0441\u0435\u0440\u0432\u0435\u0440 \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 cross-origin isolation. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 COOP \u0438 COEP.", loadError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C Python. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.", workerError: "\u0421\u0440\u0435\u0434\u0430 Python \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u0430\u0441\u044C \u0441 \u043E\u0448\u0438\u0431\u043A\u043E\u0439. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0435\u043C \u0438\u043D\u0442\u0435\u0440\u043F\u0440\u0435\u0442\u0430\u0442\u043E\u0440.", stopped: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430.", timeout: "\u041F\u0440\u0435\u0432\u044B\u0448\u0435\u043D\u043E \u0432\u0440\u0435\u043C\u044F \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u044F (30 \u0441\u0435\u043A\u0443\u043D\u0434).", limit: "\n[\u0412\u044B\u0432\u043E\u0434 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D]", completed: "\u0412\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u043E", failed: "\u041E\u0448\u0438\u0431\u043A\u0430", line: "\u041F\u0435\u0440\u0435\u0439\u0442\u0438 \u043A \u0441\u0442\u0440\u043E\u043A\u0435", confirmReplace: "\u0417\u0430\u043C\u0435\u043D\u0438\u0442\u044C \u0442\u0435\u043A\u0443\u0449\u0443\u044E \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443? \u0423\u0431\u0435\u0434\u0438\u0441\u044C, \u0447\u0442\u043E \u043D\u0443\u0436\u043D\u044B\u0439 \u043A\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D.", tooLarge: "\u0424\u0430\u0439\u043B \u0431\u043E\u043B\u044C\u0448\u0435 256 \u041A\u0438\u0411.", invalidFile: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0444\u0430\u0439\u043B UTF-8.", inputTooLong: "\u0412\u0432\u043E\u0434 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u0434\u043B\u0438\u043D\u043D\u044B\u0439 (\u043C\u0430\u043A\u0441\u0438\u043C\u0443\u043C 65536 \u0431\u0430\u0439\u0442 UTF-8).", copied: "\u0412\u044B\u0432\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D", copyError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u044B\u0432\u043E\u0434.", pasteBlocked: "\u0412\u0441\u0442\u0430\u0432\u043A\u0430 \u043A\u043E\u0434\u0430 \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0430. \u041D\u0430\u0431\u0435\u0440\u0438 \u043A\u043E\u0434 \u0441\u0430\u043C\u043E\u0441\u0442\u043E\u044F\u0442\u0435\u043B\u044C\u043D\u043E.", resetConfirm: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438?", errors: { SyntaxError: "\u0412 \u0437\u0430\u043F\u0438\u0441\u0438 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u043E\u0431\u043D\u0430\u0440\u0443\u0436\u0435\u043D\u0430 \u043E\u0448\u0438\u0431\u043A\u0430 \u0441\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441\u0430.", TabError: "\u0412 \u043E\u0442\u0441\u0442\u0443\u043F\u0430\u0445 \u0441\u043C\u0435\u0448\u0430\u043B\u0438\u0441\u044C \u043F\u0440\u043E\u0431\u0435\u043B\u044B \u0438 Tab.", IndentationError: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043E\u0442\u0441\u0442\u0443\u043F\u044B: \u0432 Python \u043E\u043D\u0438 \u0432\u043B\u0438\u044F\u044E\u0442 \u043D\u0430 \u0440\u0430\u0431\u043E\u0442\u0443 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B.", NameError: "Python \u043D\u0435 \u0437\u043D\u0430\u0435\u0442 \u0438\u043C\u044F, \u043A\u043E\u0442\u043E\u0440\u043E\u0435 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0435.", TypeError: "\u041E\u043F\u0435\u0440\u0430\u0446\u0438\u044F \u043D\u0435 \u043F\u043E\u0434\u0445\u043E\u0434\u0438\u0442 \u0434\u043B\u044F \u0443\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0445 \u0442\u0438\u043F\u043E\u0432 \u0434\u0430\u043D\u043D\u044B\u0445.", ValueError: "\u0417\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u043D\u0435\u043B\u044C\u0437\u044F \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C \u0432 \u044D\u0442\u043E\u0439 \u043E\u043F\u0435\u0440\u0430\u0446\u0438\u0438.", ZeroDivisionError: "\u041D\u0430 \u043D\u043E\u043B\u044C \u0434\u0435\u043B\u0438\u0442\u044C \u043D\u0435\u043B\u044C\u0437\u044F.", IndexError: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043F\u044B\u0442\u0430\u0435\u0442\u0441\u044F \u043E\u0431\u0440\u0430\u0442\u0438\u0442\u044C\u0441\u044F \u043A \u043D\u0435\u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0435\u043C\u0443 \u0438\u043D\u0434\u0435\u043A\u0441\u0443.", EOFError: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0437\u0430\u043F\u0440\u043E\u0441\u0438\u043B\u0430 \u0432\u0432\u043E\u0434, \u043D\u043E \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0438\u0441\u044C.", ModuleNotFoundError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043D\u0430\u0439\u0442\u0438 \u0443\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0439 \u043C\u043E\u0434\u0443\u043B\u044C.", KeyboardInterrupt: "\u0412\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u0431\u044B\u043B\u043E \u043F\u0440\u0435\u0440\u0432\u0430\u043D\u043E." } },
-  en: { enableExpected: "Check answer", expectedLabel: "Expected output", expectedHelp: "An empty field means no output. Spaces matter; one final newline is ignored.", answerMatch: "Matches", answerMismatch: "Does not match", answerUnchecked: "Answer not checked: output was truncated", answerSummary: "Matched: {matched} of {checked}", helpTitle: "Help", helpIntro: "The essentials", helpRunTitle: "Run your program", helpRunText: "Press Run or use the keyboard shortcut.", helpTestsTitle: "Tests with input", helpTestsText: "Enter each answer on a new line. Add tests with + and run them together.", helpExpectedTitle: "Check the answer", helpExpectedText: "Turn on answer checking and enter the expected output. The editor will compare it.", helpToolsTitle: "Code tools", helpToolsText: "Buttons above the editor format and copy code. Projects are saved in this browser.", themeSakura: "Sakura", themeGraphite: "Graphite", confirmClear: "Clear", confirmDelete: "Delete", testsLabel: "Tests", addTest: "Add test", testActions: "Test actions", clearCurrentTest: "Clear this test", clearAllTests: "Clear all tests", clearAllTestsConfirm: "Clear the input data and expected answers in all tests?", deleteTest: "Delete this test", deleteTestConfirm: "Delete test {number} and its input data?", testFilled: "has input data", themes: "Themes", general: "General", settingsCategories: "Settings categories", themeHelp: "One theme for the interface, code, and terminal.", themeLight: "Light", themeDark: "Dark", themeMidnight: "Midnight", themeForest: "Forest", themeOrchid: "Orchid", themeSand: "Sand", themeGlacier: "Glacier", run: "Run", projects: "Projects", backToProjects: "Back to projects", projectsLocal: "Code and input data are stored in this browser.", newProject: "New project", monthlyActivity: "This month", practiceDays: "Practice days", practiceWeek: "Last 7 days", practiceMonth: "Last 30 days", practiceProgress: "{count} of {target} days", practiceCharacters: "{count} of {target} characters", linesAdded: "Lines added", programRuns: "Code runs", testRuns: "Input tests", projectList: "My projects", emptyProjects: "No projects yet", emptyProjectsHelp: "Create a project to open your first main.py.", projectName: "Project name", cancelProject: "Cancel", createProject: "Create", renameProject: "Rename project", saveProjectName: "Save", openProject: "Open", projectUnavailable: "This project was not found in this browser.", recoveredSuffix: " (recovered)", recoveredCopy: "Changes were restored in a separate project because the original changed in another tab.", deleteProject: "Delete project", deleteProjectConfirm: "Delete \u201C{name}\u201D and its code and input data?", runAll: "Run all", copyCode: "Copy code", formatCode: "Format code", formatting: "Formatting code\u2026", formatDone: "Code formatted", formatUnchanged: "Code is already formatted", formatSyntaxError: "Could not format the code. Check the syntax and try again.", formatUnavailable: "Could not load the formatter. Try again.", formatChanged: "The code changed during formatting. Try again.", codeCopied: "Code copied", batchProgress: "Test {number} of {total}", batchRunning: "Running", batchPassed: "No errors", batchResultStopped: "Stopped", batchSummary: "Without errors: {passed} of {total}", batchStopped: "Stopped. Without errors: {passed} of {total}", inputSets: "Tests with input data", inputSetDefault: "Test {number}", workspaceTools: "Editor actions", editorPlaceholder: "Write Python code here", terminal: "Terminal", waitingAnswer: "The program is waiting for an answer", lastInput: "Read line {line}", blankInput: "(empty line)", errorAt: "Line {line}", whatToCheck: "What to check", resizeConsole: "Resize console", outputCleared: "Output cleared", noOutput: "The program produced no output", dockBottom: "Move console to bottom", dockRight: "Move console to right", stop: "Stop", close: "Close", output: "Output", inputData: "Input data", inputHelp: "Blank lines also go to input().", inputMode: "Input mode", consoleInput: "Python response", answerPlaceholder: "Enter a response", clearOutput: "Clear output", inputCount: "Lines: {count}", clearInput: "Clear input data", clearInputConfirm: "Clear input data?", settings: "Settings", newFile: "Clear code", openFile: "Open file", download: "Download file", restart: "Restart Python", retry: "Retry", console: "Console", clear: "Clear", copy: "Copy output", interactive: "Interactive", prepared: "Input data", inputLabel: "One line per response", inputPlaceholder: "Enter input data here\u2026", emptyOutput: "Run your program to see the result", send: "Send", preferences: "WORKSPACE", system: "System", fontSize: "Font size", lineHeight: "Line height", consoleFont: "Console font size", editor: "Editor", lineNumbers: "Line numbers", activeLine: "Active line", closeBrackets: "Close brackets", autoIndent: "Automatic indentation", wrap: "Wrap lines", whitespace: "Show whitespace", completion: "Autocomplete", workspace: "Workspace", position: "Console position", bottom: "Bottom", right: "Right", language: "Language", hints: "Error explanations", reset: "Reset settings", loading: "Loading Python\u2026", initializing: "Initializing Python\u2026", ready: "Python ready", running: "Program running", waiting: "Waiting for input", stopping: "Stopping\u2026", error: "Python error", saved: "Saved", saveLocal: "Saved locally", saveFailed: "Not saved", saveUnavailable: "Storage unavailable", saving: "Saving\u2026", storageBlocked: "Close other BYTE tabs and reload to migrate your projects.", storageError: "Could not save data. Copy your code to avoid losing it.", isolation: "Interactive input is unavailable: the server does not support cross-origin isolation. Check COOP and COEP headers.", loadError: "Could not load Python. Check your connection and retry.", workerError: "Python stopped unexpectedly. Restarting the interpreter.", stopped: "Program stopped.", timeout: "Execution timed out (30 seconds).", limit: "\n[Output truncated]", completed: "Completed", failed: "Error", line: "Go to line", confirmReplace: "Replace the current program? Copy any code you want to keep first.", tooLarge: "File exceeds 256 KiB.", invalidFile: "Could not read the UTF-8 file.", inputTooLong: "Input is too long (maximum 65536 UTF-8 bytes).", copied: "Output copied", copyError: "Could not copy output.", pasteBlocked: "Pasting code is disabled. Type the code yourself.", resetConfirm: "Restore default settings?", errors: { SyntaxError: "There is a syntax error in your program.", TabError: "The indentation mixes tabs and spaces.", IndentationError: "Check indentation: Python uses it to group code.", NameError: "Python does not know a name used on this line.", TypeError: "This operation does not work with these types of values.", ValueError: "This value cannot be used in this operation.", ZeroDivisionError: "You cannot divide by zero.", IndexError: "The program tried to access an index that does not exist.", EOFError: "The program requested input, but no input data was left.", ModuleNotFoundError: "The module could not be found.", KeyboardInterrupt: "Program execution was interrupted." } }
+  ru: {
+    enableExpected: "\u041F\u0440\u043E\u0432\u0435\u0440\u044F\u0442\u044C \u043E\u0442\u0432\u0435\u0442",
+    expectedLabel: "\u041E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0439 \u043E\u0442\u0432\u0435\u0442",
+    expectedHelp: "\u041F\u0443\u0441\u0442\u043E\u0435 \u043F\u043E\u043B\u0435 \u2014 \u043F\u0443\u0441\u0442\u043E\u0439 \u0432\u044B\u0432\u043E\u0434. \u041F\u0440\u043E\u0431\u0435\u043B\u044B \u0432\u0430\u0436\u043D\u044B; \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 \u043F\u0435\u0440\u0435\u043D\u043E\u0441 \u0441\u0442\u0440\u043E\u043A\u0438 \u043D\u0435 \u0443\u0447\u0438\u0442\u044B\u0432\u0430\u0435\u0442\u0441\u044F.",
+    answerMatch: "\u0421\u043E\u0432\u043F\u0430\u043B\u043E",
+    answerMismatch: "\u041D\u0435 \u0441\u043E\u0432\u043F\u0430\u043B\u043E",
+    answerUnchecked: "\u041E\u0442\u0432\u0435\u0442 \u043D\u0435 \u043F\u0440\u043E\u0432\u0435\u0440\u0435\u043D: \u0432\u044B\u0432\u043E\u0434 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D",
+    answerSummary: "\u0421\u043E\u0432\u043F\u0430\u043B\u043E: {matched} \u0438\u0437 {checked}",
+    diffExpected: "\u041E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0439 \u043E\u0442\u0432\u0435\u0442",
+    diffActual: "\u0412\u0430\u0448 \u0432\u044B\u0432\u043E\u0434",
+    diffMissingLine: "\u043D\u0435\u0442 \u0441\u0442\u0440\u043E\u043A\u0438",
+    diffTruncated: "\u041F\u043E\u043A\u0430\u0437\u0430\u043D\u044B \u043F\u0435\u0440\u0432\u044B\u0435 {shown} \u0438\u0437 {total} \u0441\u0442\u0440\u043E\u043A.",
+    diffReasonEmpty: "\u041E\u0436\u0438\u0434\u0430\u043B\u0441\u044F \u0432\u044B\u0432\u043E\u0434, \u043D\u043E \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0432\u0435\u043B\u0430",
+    diffReasonWhitespace: "\u041E\u0442\u043B\u0438\u0447\u0430\u044E\u0442\u0441\u044F \u043F\u0440\u043E\u0431\u0435\u043B\u044B \u0438\u043B\u0438 \u043F\u0443\u0441\u0442\u044B\u0435 \u0441\u0442\u0440\u043E\u043A\u0438 (\u043F\u0440\u043E\u0431\u0435\u043B\u044B \u043E\u0442\u043C\u0435\u0447\u0435\u043D\u044B \xB7)",
+    diffReasonCase: "\u041E\u0442\u043B\u0438\u0447\u0430\u0435\u0442\u0441\u044F \u0440\u0435\u0433\u0438\u0441\u0442\u0440 \u0431\u0443\u043A\u0432",
+    diffReasonLineCount: "\u041E\u0442\u043B\u0438\u0447\u0430\u0435\u0442\u0441\u044F \u043A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E \u0441\u0442\u0440\u043E\u043A ({actual} \u0432\u043C\u0435\u0441\u0442\u043E {expected})",
+    diffReasonContent: "\u0421\u0440\u0430\u0432\u043D\u0435\u043D\u0438\u0435 \u0432\u044B\u0432\u043E\u0434\u0430",
+    helpTitle: "\u0421\u043F\u0440\u0430\u0432\u043A\u0430",
+    helpIntro: "\u041A\u043E\u0440\u043E\u0442\u043A\u043E \u043E \u0433\u043B\u0430\u0432\u043D\u043E\u043C",
+    helpRunTitle: "\u0417\u0430\u043F\u0443\u0441\u043A \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B",
+    helpRunText: "\u041D\u0430\u0436\u043C\u0438 \xAB\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C\xBB \u0438\u043B\u0438 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u0441\u043E\u0447\u0435\u0442\u0430\u043D\u0438\u0435 \u043A\u043B\u0430\u0432\u0438\u0448.",
+    helpTestsTitle: "\u0422\u0435\u0441\u0442\u044B \u0441 \u0432\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u0434\u0430\u043D\u043D\u044B\u043C\u0438",
+    helpTestsText: "\u0412\u0432\u043E\u0434\u0438 \u043A\u0430\u0436\u0434\u044B\u0439 \u043E\u0442\u0432\u0435\u0442 \u0441 \u043D\u043E\u0432\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0438. \u0414\u043E\u0431\u0430\u0432\u043B\u044F\u0439 \u0442\u0435\u0441\u0442\u044B \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \xAB+\xBB \u0438 \u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0439 \u0438\u0445 \u0432\u043C\u0435\u0441\u0442\u0435.",
+    helpExpectedTitle: "\u041F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 \u043E\u0442\u0432\u0435\u0442\u0430",
+    helpExpectedText: "\u0412\u043A\u043B\u044E\u0447\u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u0438 \u0443\u043A\u0430\u0436\u0438 \u043E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0439 \u0432\u044B\u0432\u043E\u0434. \u0420\u0435\u0434\u0430\u043A\u0442\u043E\u0440 \u043F\u043E\u043A\u0430\u0436\u0435\u0442, \u0441\u043E\u0432\u043F\u0430\u043B \u043B\u0438 \u043E\u0442\u0432\u0435\u0442.",
+    helpToolsTitle: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0441 \u043A\u043E\u0434\u043E\u043C",
+    helpToolsText: "\u041A\u043D\u043E\u043F\u043A\u0438 \u043D\u0430\u0434 \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u043E\u043C \u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u0443\u044E\u0442 \u0438 \u043A\u043E\u043F\u0438\u0440\u0443\u044E\u0442 \u043A\u043E\u0434. \u041F\u0440\u043E\u0435\u043A\u0442\u044B \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u043C \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.",
+    themeSakura: "\u0421\u0430\u043A\u0443\u0440\u0430",
+    themeGraphite: "\u0413\u0440\u0430\u0444\u0438\u0442",
+    confirmClear: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C",
+    confirmDelete: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C",
+    confirmReset: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C",
+    confirmResetTests: "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C",
+    testsLabel: "\u0422\u0435\u0441\u0442\u044B",
+    addTest: "\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0442\u0435\u0441\u0442",
+    testActions: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0441 \u0442\u0435\u0441\u0442\u0430\u043C\u0438",
+    clearCurrentTest: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u044D\u0442\u043E\u0442 \u0442\u0435\u0441\u0442",
+    clearAllTests: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0441\u0435 \u0442\u0435\u0441\u0442\u044B",
+    clearAllTestsConfirm: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0438 \u043E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0435 \u043E\u0442\u0432\u0435\u0442\u044B \u0432\u043E \u0432\u0441\u0435\u0445 \u0442\u0435\u0441\u0442\u0430\u0445?",
+    resetTests: "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u043A \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u0443 (2 \u0442\u0435\u0441\u0442\u0430)",
+    resetTestsConfirm: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0441\u0435 \u0442\u0435\u0441\u0442\u044B \u0438 \u0432\u0435\u0440\u043D\u0443\u0442\u044C \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u044B\u0439 \u043D\u0430\u0431\u043E\u0440 \u0438\u0437 2 \u043F\u0443\u0441\u0442\u044B\u0445 \u0442\u0435\u0441\u0442\u043E\u0432?",
+    deleteTest: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u044D\u0442\u043E\u0442 \u0442\u0435\u0441\u0442",
+    deleteTestConfirm: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0442\u0435\u0441\u0442 {number} \u0438 \u0435\u0433\u043E \u0434\u0430\u043D\u043D\u044B\u0435?",
+    testFilled: "\u0435\u0441\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435",
+    addFile: "\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0444\u0430\u0439\u043B",
+    renameFile: "\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u0444\u0430\u0439\u043B",
+    deleteFile: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0444\u0430\u0439\u043B",
+    createFile: "\u0421\u043E\u0437\u0434\u0430\u0442\u044C",
+    fileNameLabel: "\u0418\u043C\u044F \u0444\u0430\u0439\u043B\u0430 Python",
+    fileNameHint: "\u041B\u0430\u0442\u0438\u043D\u0441\u043A\u0438\u0435 \u0431\u0443\u043A\u0432\u044B, \u0446\u0438\u0444\u0440\u044B \u0438 _, \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u0438\u0435 .py (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, helper.py).",
+    fileNameInvalid: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u043B\u0430\u0442\u0438\u043D\u0441\u043A\u0438\u0435 \u0431\u0443\u043A\u0432\u044B, \u0446\u0438\u0444\u0440\u044B \u0438 _. \u0418\u043C\u044F \u0434\u043E\u043B\u0436\u043D\u043E \u043D\u0430\u0447\u0438\u043D\u0430\u0442\u044C\u0441\u044F \u0441 \u0431\u0443\u043A\u0432\u044B \u0438\u043B\u0438 _ \u0438 \u0437\u0430\u043A\u0430\u043D\u0447\u0438\u0432\u0430\u0442\u044C\u0441\u044F \u043D\u0430 .py.",
+    fileNameDuplicate: "\u0424\u0430\u0439\u043B \xAB{name}\xBB \u0443\u0436\u0435 \u0435\u0441\u0442\u044C \u0432 \u044D\u0442\u043E\u043C \u043F\u0440\u043E\u0435\u043A\u0442\u0435.",
+    fileNameReserved: "\u0418\u043C\u044F \xAB{name}\xBB \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u0435\u0442 \u0441\u043E \u0432\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u044B\u043C \u043C\u043E\u0434\u0443\u043B\u0435\u043C Python \u0438 \u043C\u043E\u0436\u0435\u0442 \u0441\u043B\u043E\u043C\u0430\u0442\u044C import. \u0412\u044B\u0431\u0435\u0440\u0438 \u0434\u0440\u0443\u0433\u043E\u0435 \u0438\u043C\u044F.",
+    filesOne: "{count} \u0444\u0430\u0439\u043B",
+    filesFew: "{count} \u0444\u0430\u0439\u043B\u0430",
+    filesMany: "{count} \u0444\u0430\u0439\u043B\u043E\u0432",
+    testsOne: "{count} \u0442\u0435\u0441\u0442",
+    testsFew: "{count} \u0442\u0435\u0441\u0442\u0430",
+    testsMany: "{count} \u0442\u0435\u0441\u0442\u043E\u0432",
+    deleteFileConfirm: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0444\u0430\u0439\u043B \xAB{name}\xBB \u0438\u0437 \u043F\u0440\u043E\u0435\u043A\u0442\u0430?",
+    clearFileConfirm: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u0434 \u0432 \u0444\u0430\u0439\u043B\u0435 \xAB{name}\xBB? \u0423\u0431\u0435\u0434\u0438\u0441\u044C, \u0447\u0442\u043E \u043D\u0443\u0436\u043D\u044B\u0439 \u043A\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D.",
+    themes: "\u0422\u0435\u043C\u044B",
+    general: "\u041E\u0431\u0449\u0438\u0435",
+    settingsCategories: "\u0420\u0430\u0437\u0434\u0435\u043B\u044B \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A",
+    themeHelp: "\u041E\u0434\u043D\u0430 \u0442\u0435\u043C\u0430 \u0434\u043B\u044F \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430, \u043A\u043E\u0434\u0430 \u0438 \u0442\u0435\u0440\u043C\u0438\u043D\u0430\u043B\u0430.",
+    themeLight: "\u0421\u0432\u0435\u0442\u043B\u0430\u044F",
+    themeDark: "\u0422\u0451\u043C\u043D\u0430\u044F",
+    themeMidnight: "\u041F\u043E\u043B\u043D\u043E\u0447\u044C",
+    themeForest: "\u041B\u0435\u0441",
+    themeOrchid: "\u041E\u0440\u0445\u0438\u0434\u0435\u044F",
+    themeSand: "\u041F\u0435\u0441\u043E\u043A",
+    themeGlacier: "\u041B\u0435\u0434\u043D\u0438\u043A",
+    run: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C",
+    projects: "\u041F\u0440\u043E\u0435\u043A\u0442\u044B",
+    backToProjects: "\u041A \u043F\u0440\u043E\u0435\u043A\u0442\u0430\u043C",
+    projectsLocal: "\u041A\u043E\u0434 \u0438 \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0445\u0440\u0430\u043D\u044F\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u043C \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.",
+    newProject: "\u041D\u043E\u0432\u044B\u0439 \u043F\u0440\u043E\u0435\u043A\u0442",
+    monthlyActivity: "\u0417\u0430 \u043C\u0435\u0441\u044F\u0446",
+    practiceDays: "\u0414\u043D\u0435\u0439 \u043F\u0440\u0430\u043A\u0442\u0438\u043A\u0438",
+    practiceWeek: "\u0417\u0430 7 \u0434\u043D\u0435\u0439",
+    practiceMonth: "\u0417\u0430 30 \u0434\u043D\u0435\u0439",
+    practiceProgress: "{count} \u0438\u0437 {target} \u0434\u043D\u0435\u0439",
+    practiceCharacters: "{count} \u0438\u0437 {target} \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432",
+    linesAdded: "\u0421\u0442\u0440\u043E\u043A \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E",
+    programRuns: "\u0417\u0430\u043F\u0443\u0441\u043A\u043E\u0432 \u043A\u043E\u0434\u0430",
+    testRuns: "\u0422\u0435\u0441\u0442\u043E\u0432 \u0441 \u0432\u0432\u043E\u0434\u043E\u043C",
+    projectList: "\u041C\u043E\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u044B",
+    emptyProjects: "\u041F\u0440\u043E\u0435\u043A\u0442\u043E\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442",
+    emptyProjectsHelp: "\u0421\u043E\u0437\u0434\u0430\u0439 \u043F\u0440\u043E\u0435\u043A\u0442, \u0447\u0442\u043E\u0431\u044B \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u0432\u043E\u0439 \u043F\u0435\u0440\u0432\u044B\u0439 main.py.",
+    projectName: "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u043F\u0440\u043E\u0435\u043A\u0442\u0430",
+    cancelProject: "\u041E\u0442\u043C\u0435\u043D\u0430",
+    createProject: "\u0421\u043E\u0437\u0434\u0430\u0442\u044C",
+    renameProject: "\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442",
+    saveProjectName: "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C",
+    openProject: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C",
+    projectUnavailable: "\u042D\u0442\u043E\u0442 \u043F\u0440\u043E\u0435\u043A\u0442 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.",
+    recoveredSuffix: " (\u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D)",
+    recoveredCopy: "\u0418\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u044B \u0432 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u043C \u043F\u0440\u043E\u0435\u043A\u0442\u0435: \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u043F\u0440\u043E\u0435\u043A\u0442 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432 \u0434\u0440\u0443\u0433\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435.",
+    deleteProject: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442",
+    deleteProjectConfirm: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0440\u043E\u0435\u043A\u0442 \xAB{name}\xBB \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u0435\u0433\u043E \u043A\u043E\u0434\u043E\u043C \u0438 \u0432\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u0434\u0430\u043D\u043D\u044B\u043C\u0438?",
+    runAll: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u0432\u0441\u0435",
+    copyCode: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434",
+    formatCode: "\u0424\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434",
+    formatting: "\u0424\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435 \u043A\u043E\u0434\u0430\u2026",
+    formatDone: "\u041A\u043E\u0434 \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D",
+    formatUnchanged: "\u041A\u043E\u0434 \u0443\u0436\u0435 \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D",
+    formatSyntaxError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434. \u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0441\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441 \u0438 \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0441\u043D\u043E\u0432\u0430.",
+    formatUnavailable: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.",
+    formatChanged: "\u041A\u043E\u0434 \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0441\u044F \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0444\u043E\u0440\u043C\u0430\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u044F. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437.",
+    codeCopied: "\u041A\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D",
+    batchProgress: "\u0422\u0435\u0441\u0442 {number} \u0438\u0437 {total}",
+    batchRunning: "\u0412\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F",
+    batchPassed: "\u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A",
+    batchResultStopped: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D",
+    batchSummary: "\u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A: {passed} \u0438\u0437 {total}",
+    batchStopped: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u043E. \u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A: {passed} \u0438\u0437 {total}",
+    inputSets: "\u0422\u0435\u0441\u0442\u044B \u0441 \u0432\u0445\u043E\u0434\u043D\u044B\u043C\u0438 \u0434\u0430\u043D\u043D\u044B\u043C\u0438",
+    inputSetDefault: "\u0422\u0435\u0441\u0442 {number}",
+    workspaceTools: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u0430",
+    editorPlaceholder: "\u041D\u0430\u043F\u0438\u0448\u0438 \u0437\u0434\u0435\u0441\u044C \u043A\u043E\u0434 \u043D\u0430 Python",
+    terminal: "\u0422\u0435\u0440\u043C\u0438\u043D\u0430\u043B",
+    waitingAnswer: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0436\u0434\u0451\u0442 \u043E\u0442\u0432\u0435\u0442",
+    lastInput: "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 {line}",
+    blankInput: "(\u043F\u0443\u0441\u0442\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430)",
+    errorAt: "\u0421\u0442\u0440\u043E\u043A\u0430 {line}",
+    whatToCheck: "\u0427\u0442\u043E \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C",
+    resizeConsole: "\u0420\u0430\u0437\u043C\u0435\u0440 \u043A\u043E\u043D\u0441\u043E\u043B\u0438",
+    outputCleared: "\u0412\u044B\u0432\u043E\u0434 \u043E\u0447\u0438\u0449\u0435\u043D",
+    noOutput: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0432\u0435\u043B\u0430",
+    dockBottom: "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u043D\u0441\u043E\u043B\u044C \u0432\u043D\u0438\u0437",
+    dockRight: "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u043D\u0441\u043E\u043B\u044C \u0432\u043F\u0440\u0430\u0432\u043E",
+    stop: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C",
+    close: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C",
+    output: "\u0412\u044B\u0432\u043E\u0434",
+    inputData: "\u0412\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435",
+    inputHelp: "\u041F\u0443\u0441\u0442\u044B\u0435 \u0441\u0442\u0440\u043E\u043A\u0438 \u0442\u043E\u0436\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u044E\u0442\u0441\u044F \u0432 input().",
+    inputMode: "\u0420\u0435\u0436\u0438\u043C \u0432\u0432\u043E\u0434\u0430",
+    consoleInput: "\u041E\u0442\u0432\u0435\u0442 \u0434\u043B\u044F Python",
+    answerPlaceholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043E\u0442\u0432\u0435\u0442",
+    clearOutput: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u044B\u0432\u043E\u0434",
+    inputCount: "\u0421\u0442\u0440\u043E\u043A: {count}",
+    clearInput: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435",
+    clearInputConfirm: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0438 \u043E\u0436\u0438\u0434\u0430\u0435\u043C\u044B\u0439 \u043E\u0442\u0432\u0435\u0442?",
+    settings: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
+    newFile: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u0434",
+    openFile: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0444\u0430\u0439\u043B",
+    download: "\u0421\u043A\u0430\u0447\u0430\u0442\u044C \u0444\u0430\u0439\u043B",
+    restart: "\u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C Python",
+    retry: "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C",
+    console: "\u041A\u043E\u043D\u0441\u043E\u043B\u044C",
+    clear: "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C",
+    copy: "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C",
+    interactive: "\u0418\u043D\u0442\u0435\u0440\u0430\u043A\u0442\u0438\u0432\u043D\u043E",
+    prepared: "\u0412\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435",
+    inputLabel: "\u041E\u0434\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 \u043D\u0430 \u043E\u0442\u0432\u0435\u0442",
+    inputPlaceholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0437\u0434\u0435\u0441\u044C\u2026",
+    emptyOutput: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443, \u0447\u0442\u043E\u0431\u044B \u0443\u0432\u0438\u0434\u0435\u0442\u044C \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442",
+    send: "\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C",
+    preferences: "\u0420\u0430\u0431\u043E\u0447\u0435\u0435 \u043F\u0440\u043E\u0441\u0442\u0440\u0430\u043D\u0441\u0442\u0432\u043E",
+    system: "\u0421\u0438\u0441\u0442\u0435\u043C\u043D\u0430\u044F",
+    fontSize: "\u0420\u0430\u0437\u043C\u0435\u0440 \u0448\u0440\u0438\u0444\u0442\u0430",
+    lineHeight: "\u041C\u0435\u0436\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0439 \u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B",
+    consoleFont: "\u0420\u0430\u0437\u043C\u0435\u0440 \u0448\u0440\u0438\u0444\u0442\u0430 \u043A\u043E\u043D\u0441\u043E\u043B\u0438",
+    editor: "\u0420\u0435\u0434\u0430\u043A\u0442\u043E\u0440",
+    lineNumbers: "\u041D\u043E\u043C\u0435\u0440\u0430 \u0441\u0442\u0440\u043E\u043A",
+    activeLine: "\u0410\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0441\u0442\u0440\u043E\u043A\u0430",
+    closeBrackets: "\u0410\u0432\u0442\u043E\u0437\u0430\u043A\u0440\u044B\u0442\u0438\u0435 \u0441\u043A\u043E\u0431\u043E\u043A",
+    autoIndent: "\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u043E\u0442\u0441\u0442\u0443\u043F\u044B",
+    wrap: "\u041F\u0435\u0440\u0435\u043D\u043E\u0441 \u0441\u0442\u0440\u043E\u043A",
+    whitespace: "\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u043F\u0440\u043E\u0431\u0435\u043B\u044B",
+    completion: "\u0410\u0432\u0442\u043E\u0434\u043E\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435",
+    workspace: "\u0420\u0430\u0431\u043E\u0447\u0435\u0435 \u043F\u0440\u043E\u0441\u0442\u0440\u0430\u043D\u0441\u0442\u0432\u043E",
+    position: "\u041F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043A\u043E\u043D\u0441\u043E\u043B\u0438",
+    bottom: "\u0421\u043D\u0438\u0437\u0443",
+    right: "\u0421\u043F\u0440\u0430\u0432\u0430",
+    language: "\u042F\u0437\u044B\u043A",
+    hints: "\u041E\u0431\u044A\u044F\u0441\u043D\u0435\u043D\u0438\u044F \u043E\u0448\u0438\u0431\u043E\u043A",
+    reset: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
+    loading: "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 Python\u2026",
+    initializing: "\u0418\u043D\u0438\u0446\u0438\u0430\u043B\u0438\u0437\u0430\u0446\u0438\u044F Python\u2026",
+    ready: "Python \u0433\u043E\u0442\u043E\u0432",
+    running: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F",
+    waiting: "\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435 \u0432\u0432\u043E\u0434\u0430",
+    stopping: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0430\u2026",
+    error: "\u041E\u0448\u0438\u0431\u043A\u0430 Python",
+    saved: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E",
+    saveLocal: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u043E",
+    saveFailed: "\u041D\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E",
+    saveUnavailable: "\u041D\u0435\u0442 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F",
+    saving: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435\u2026",
+    storageBlocked: "\u0417\u0430\u043A\u0440\u043E\u0439 \u0434\u0440\u0443\u0433\u0438\u0435 \u0432\u043A\u043B\u0430\u0434\u043A\u0438 BYTE \u0438 \u043E\u0431\u043D\u043E\u0432\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0447\u0442\u043E\u0431\u044B \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0442\u0438 \u043F\u0440\u043E\u0435\u043A\u0442\u044B.",
+    storageError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435. \u0421\u043A\u043E\u043F\u0438\u0440\u0443\u0439 \u043A\u043E\u0434, \u0447\u0442\u043E\u0431\u044B \u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u0442\u0435\u0440\u044F\u0442\u044C.",
+    isolation: "\u0418\u043D\u0442\u0435\u0440\u0430\u043A\u0442\u0438\u0432\u043D\u044B\u0439 \u0432\u0432\u043E\u0434 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D: \u0441\u0435\u0440\u0432\u0435\u0440 \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 cross-origin isolation. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 COOP \u0438 COEP.",
+    loadError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C Python. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
+    workerError: "\u0421\u0440\u0435\u0434\u0430 Python \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u0430\u0441\u044C \u0441 \u043E\u0448\u0438\u0431\u043A\u043E\u0439. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0435\u043C \u0438\u043D\u0442\u0435\u0440\u043F\u0440\u0435\u0442\u0430\u0442\u043E\u0440.",
+    stopped: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430.",
+    timeout: "\u041F\u0440\u0435\u0432\u044B\u0448\u0435\u043D\u043E \u0432\u0440\u0435\u043C\u044F \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u044F (30 \u0441\u0435\u043A\u0443\u043D\u0434).",
+    limit: "\n[\u0412\u044B\u0432\u043E\u0434 \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D]",
+    completed: "\u0412\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u043E",
+    failed: "\u041E\u0448\u0438\u0431\u043A\u0430",
+    line: "\u041F\u0435\u0440\u0435\u0439\u0442\u0438 \u043A \u0441\u0442\u0440\u043E\u043A\u0435",
+    confirmReplace: "\u0417\u0430\u043C\u0435\u043D\u0438\u0442\u044C \u0442\u0435\u043A\u0443\u0449\u0443\u044E \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443? \u0423\u0431\u0435\u0434\u0438\u0441\u044C, \u0447\u0442\u043E \u043D\u0443\u0436\u043D\u044B\u0439 \u043A\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D.",
+    tooLarge: "\u0424\u0430\u0439\u043B \u0431\u043E\u043B\u044C\u0448\u0435 256 \u041A\u0438\u0411.",
+    invalidFile: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0444\u0430\u0439\u043B UTF-8.",
+    inputTooLong: "\u0412\u0432\u043E\u0434 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u0434\u043B\u0438\u043D\u043D\u044B\u0439 (\u043C\u0430\u043A\u0441\u0438\u043C\u0443\u043C 65536 \u0431\u0430\u0439\u0442 UTF-8).",
+    copied: "\u0412\u044B\u0432\u043E\u0434 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D",
+    copyError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u044B\u0432\u043E\u0434.",
+    pasteBlocked: "\u0412\u0441\u0442\u0430\u0432\u043A\u0430 \u043A\u043E\u0434\u0430 \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0430. \u041D\u0430\u0431\u0435\u0440\u0438 \u043A\u043E\u0434 \u0441\u0430\u043C\u043E\u0441\u0442\u043E\u044F\u0442\u0435\u043B\u044C\u043D\u043E.",
+    pasteBlockedCode: "\u0412\u0441\u0442\u0430\u0432\u043A\u0430 \u0431\u043B\u043E\u043A\u043E\u0432 \u043A\u043E\u0434\u0430 \u0438\u0437\u0432\u043D\u0435 \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0430. \u041C\u043E\u0436\u043D\u043E \u0432\u0441\u0442\u0430\u0432\u043B\u044F\u0442\u044C \u0441\u0432\u043E\u0439 \u043A\u043E\u0434 \u0438\u0437 \u0440\u0435\u0434\u0430\u043A\u0442\u043E\u0440\u0430 \u0438\u043B\u0438 \u043E\u0431\u044B\u0447\u043D\u044B\u0439 \u0442\u0435\u043A\u0441\u0442 \u0432 \u0441\u0442\u0440\u043E\u043A\u0438 \u0438 print().",
+    pasteBlockedRate: "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u043D\u043E\u0433\u043E \u0432\u043D\u0435\u0448\u043D\u0438\u0445 \u0432\u0441\u0442\u0430\u0432\u043E\u043A \u043F\u043E\u0434\u0440\u044F\u0434. \u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438 \u043D\u0430\u0431\u0438\u0440\u0430\u0442\u044C \u043A\u043E\u0434 \u0441\u0430\u043C\u043E\u0441\u0442\u043E\u044F\u0442\u0435\u043B\u044C\u043D\u043E.",
+    resetConfirm: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438?",
+    errors: {
+      SyntaxError: "\u0412 \u0437\u0430\u043F\u0438\u0441\u0438 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u043E\u0431\u043D\u0430\u0440\u0443\u0436\u0435\u043D\u0430 \u043E\u0448\u0438\u0431\u043A\u0430 \u0441\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441\u0430.",
+      TabError: "\u0412 \u043E\u0442\u0441\u0442\u0443\u043F\u0430\u0445 \u0441\u043C\u0435\u0448\u0430\u043B\u0438\u0441\u044C \u043F\u0440\u043E\u0431\u0435\u043B\u044B \u0438 Tab.",
+      IndentationError: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043E\u0442\u0441\u0442\u0443\u043F\u044B: \u0432 Python \u043E\u043D\u0438 \u0432\u043B\u0438\u044F\u044E\u0442 \u043D\u0430 \u0440\u0430\u0431\u043E\u0442\u0443 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B.",
+      NameError: "Python \u043D\u0435 \u0437\u043D\u0430\u0435\u0442 \u0438\u043C\u044F, \u043A\u043E\u0442\u043E\u0440\u043E\u0435 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0435.",
+      TypeError: "\u041E\u043F\u0435\u0440\u0430\u0446\u0438\u044F \u043D\u0435 \u043F\u043E\u0434\u0445\u043E\u0434\u0438\u0442 \u0434\u043B\u044F \u0443\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0445 \u0442\u0438\u043F\u043E\u0432 \u0434\u0430\u043D\u043D\u044B\u0445.",
+      ValueError: "\u0417\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u043D\u0435\u043B\u044C\u0437\u044F \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C \u0432 \u044D\u0442\u043E\u0439 \u043E\u043F\u0435\u0440\u0430\u0446\u0438\u0438.",
+      ZeroDivisionError: "\u041D\u0430 \u043D\u043E\u043B\u044C \u0434\u0435\u043B\u0438\u0442\u044C \u043D\u0435\u043B\u044C\u0437\u044F.",
+      IndexError: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043F\u044B\u0442\u0430\u0435\u0442\u0441\u044F \u043E\u0431\u0440\u0430\u0442\u0438\u0442\u044C\u0441\u044F \u043A \u043D\u0435\u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0435\u043C\u0443 \u0438\u043D\u0434\u0435\u043A\u0441\u0443.",
+      EOFError: "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0437\u0430\u043F\u0440\u043E\u0441\u0438\u043B\u0430 \u0432\u0432\u043E\u0434, \u043D\u043E \u0432\u0445\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0438\u0441\u044C.",
+      ModuleNotFoundError: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043D\u0430\u0439\u0442\u0438 \u0443\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0439 \u043C\u043E\u0434\u0443\u043B\u044C.",
+      KeyboardInterrupt: "\u0412\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u0431\u044B\u043B\u043E \u043F\u0440\u0435\u0440\u0432\u0430\u043D\u043E."
+    }
+  },
+  en: {
+    enableExpected: "Check answer",
+    expectedLabel: "Expected output",
+    expectedHelp: "An empty field means no output. Spaces matter; one final newline is ignored.",
+    answerMatch: "Matches",
+    answerMismatch: "Does not match",
+    answerUnchecked: "Answer not checked: output was truncated",
+    answerSummary: "Matched: {matched} of {checked}",
+    diffExpected: "Expected output",
+    diffActual: "Your output",
+    diffMissingLine: "no line",
+    diffTruncated: "Showing the first {shown} of {total} lines.",
+    diffReasonEmpty: "Expected output, but the program produced nothing",
+    diffReasonWhitespace: "Spaces or blank lines differ (spaces shown as \xB7)",
+    diffReasonCase: "Letter case differs",
+    diffReasonLineCount: "Number of lines differs ({actual} instead of {expected})",
+    diffReasonContent: "Output comparison",
+    helpTitle: "Help",
+    helpIntro: "The essentials",
+    helpRunTitle: "Run your program",
+    helpRunText: "Press Run or use the keyboard shortcut.",
+    helpTestsTitle: "Tests with input",
+    helpTestsText: "Enter each answer on a new line. Add tests with + and run them together.",
+    helpExpectedTitle: "Check the answer",
+    helpExpectedText: "Turn on answer checking and enter the expected output. The editor will compare it.",
+    helpToolsTitle: "Code tools",
+    helpToolsText: "Buttons above the editor format and copy code. Projects are saved in this browser.",
+    themeSakura: "Sakura",
+    themeGraphite: "Graphite",
+    confirmClear: "Clear",
+    confirmDelete: "Delete",
+    confirmReset: "Restore",
+    confirmResetTests: "Reset",
+    testsLabel: "Tests",
+    addTest: "Add test",
+    testActions: "Test actions",
+    clearCurrentTest: "Clear this test",
+    clearAllTests: "Clear all tests",
+    clearAllTestsConfirm: "Clear the input data and expected answers in all tests?",
+    resetTests: "Reset to default (2 tests)",
+    resetTestsConfirm: "Clear all tests and restore the default set of 2 empty tests?",
+    deleteTest: "Delete this test",
+    deleteTestConfirm: "Delete test {number} and its input data?",
+    testFilled: "has input data",
+    addFile: "Add file",
+    renameFile: "Rename file",
+    deleteFile: "Delete file",
+    createFile: "Create",
+    fileNameLabel: "Python file name",
+    fileNameHint: "Latin letters, digits and _, ending in .py (for example, helper.py).",
+    fileNameInvalid: "Use Latin letters, digits and _. Start with a letter or _ and end with .py.",
+    fileNameDuplicate: "File \u201C{name}\u201D already exists in this project.",
+    fileNameReserved: "\u201C{name}\u201D shadows a built-in Python module and can break imports. Choose another name.",
+    filesOne: "{count} file",
+    filesFew: "{count} files",
+    filesMany: "{count} files",
+    testsOne: "{count} test",
+    testsFew: "{count} tests",
+    testsMany: "{count} tests",
+    deleteFileConfirm: "Delete file \u201C{name}\u201D from this project?",
+    clearFileConfirm: "Clear the code in \u201C{name}\u201D? Copy anything you want to keep first.",
+    themes: "Themes",
+    general: "General",
+    settingsCategories: "Settings categories",
+    themeHelp: "One theme for the interface, code, and terminal.",
+    themeLight: "Light",
+    themeDark: "Dark",
+    themeMidnight: "Midnight",
+    themeForest: "Forest",
+    themeOrchid: "Orchid",
+    themeSand: "Sand",
+    themeGlacier: "Glacier",
+    run: "Run",
+    projects: "Projects",
+    backToProjects: "Back to projects",
+    projectsLocal: "Code and input data are stored in this browser.",
+    newProject: "New project",
+    monthlyActivity: "This month",
+    practiceDays: "Practice days",
+    practiceWeek: "Last 7 days",
+    practiceMonth: "Last 30 days",
+    practiceProgress: "{count} of {target} days",
+    practiceCharacters: "{count} of {target} characters",
+    linesAdded: "Lines added",
+    programRuns: "Code runs",
+    testRuns: "Input tests",
+    projectList: "My projects",
+    emptyProjects: "No projects yet",
+    emptyProjectsHelp: "Create a project to open your first main.py.",
+    projectName: "Project name",
+    cancelProject: "Cancel",
+    createProject: "Create",
+    renameProject: "Rename project",
+    saveProjectName: "Save",
+    openProject: "Open",
+    projectUnavailable: "This project was not found in this browser.",
+    recoveredSuffix: " (recovered)",
+    recoveredCopy: "Changes were restored in a separate project because the original changed in another tab.",
+    deleteProject: "Delete project",
+    deleteProjectConfirm: "Delete \u201C{name}\u201D and its code and input data?",
+    runAll: "Run all",
+    copyCode: "Copy code",
+    formatCode: "Format code",
+    formatting: "Formatting code\u2026",
+    formatDone: "Code formatted",
+    formatUnchanged: "Code is already formatted",
+    formatSyntaxError: "Could not format the code. Check the syntax and try again.",
+    formatUnavailable: "Could not load the formatter. Try again.",
+    formatChanged: "The code changed during formatting. Try again.",
+    codeCopied: "Code copied",
+    batchProgress: "Test {number} of {total}",
+    batchRunning: "Running",
+    batchPassed: "No errors",
+    batchResultStopped: "Stopped",
+    batchSummary: "Without errors: {passed} of {total}",
+    batchStopped: "Stopped. Without errors: {passed} of {total}",
+    inputSets: "Tests with input data",
+    inputSetDefault: "Test {number}",
+    workspaceTools: "Editor actions",
+    editorPlaceholder: "Write Python code here",
+    terminal: "Terminal",
+    waitingAnswer: "The program is waiting for an answer",
+    lastInput: "Read line {line}",
+    blankInput: "(empty line)",
+    errorAt: "Line {line}",
+    whatToCheck: "What to check",
+    resizeConsole: "Resize console",
+    outputCleared: "Output cleared",
+    noOutput: "The program produced no output",
+    dockBottom: "Move console to bottom",
+    dockRight: "Move console to right",
+    stop: "Stop",
+    close: "Close",
+    output: "Output",
+    inputData: "Input data",
+    inputHelp: "Blank lines also go to input().",
+    inputMode: "Input mode",
+    consoleInput: "Python response",
+    answerPlaceholder: "Enter a response",
+    clearOutput: "Clear output",
+    inputCount: "Lines: {count}",
+    clearInput: "Clear input data",
+    clearInputConfirm: "Clear input data and expected answer?",
+    settings: "Settings",
+    newFile: "Clear code",
+    openFile: "Open file",
+    download: "Download file",
+    restart: "Restart Python",
+    retry: "Retry",
+    console: "Console",
+    clear: "Clear",
+    copy: "Copy output",
+    interactive: "Interactive",
+    prepared: "Input data",
+    inputLabel: "One line per response",
+    inputPlaceholder: "Enter input data here\u2026",
+    emptyOutput: "Run your program to see the result",
+    send: "Send",
+    preferences: "WORKSPACE",
+    system: "System",
+    fontSize: "Font size",
+    lineHeight: "Line height",
+    consoleFont: "Console font size",
+    editor: "Editor",
+    lineNumbers: "Line numbers",
+    activeLine: "Active line",
+    closeBrackets: "Close brackets",
+    autoIndent: "Automatic indentation",
+    wrap: "Wrap lines",
+    whitespace: "Show whitespace",
+    completion: "Autocomplete",
+    workspace: "Workspace",
+    position: "Console position",
+    bottom: "Bottom",
+    right: "Right",
+    language: "Language",
+    hints: "Error explanations",
+    reset: "Reset settings",
+    loading: "Loading Python\u2026",
+    initializing: "Initializing Python\u2026",
+    ready: "Python ready",
+    running: "Program running",
+    waiting: "Waiting for input",
+    stopping: "Stopping\u2026",
+    error: "Python error",
+    saved: "Saved",
+    saveLocal: "Saved locally",
+    saveFailed: "Not saved",
+    saveUnavailable: "Storage unavailable",
+    saving: "Saving\u2026",
+    storageBlocked: "Close other BYTE tabs and reload to migrate your projects.",
+    storageError: "Could not save data. Copy your code to avoid losing it.",
+    isolation: "Interactive input is unavailable: the server does not support cross-origin isolation. Check COOP and COEP headers.",
+    loadError: "Could not load Python. Check your connection and retry.",
+    workerError: "Python stopped unexpectedly. Restarting the interpreter.",
+    stopped: "Program stopped.",
+    timeout: "Execution timed out (30 seconds).",
+    limit: "\n[Output truncated]",
+    completed: "Completed",
+    failed: "Error",
+    line: "Go to line",
+    confirmReplace: "Replace the current program? Copy any code you want to keep first.",
+    tooLarge: "File exceeds 256 KiB.",
+    invalidFile: "Could not read the UTF-8 file.",
+    inputTooLong: "Input is too long (maximum 65536 UTF-8 bytes).",
+    copied: "Output copied",
+    copyError: "Could not copy output.",
+    pasteBlocked: "Pasting code is disabled. Type the code yourself.",
+    pasteBlockedCode: "Pasting external code blocks is disabled. You can paste code copied inside the editor or plain text into strings and print().",
+    pasteBlockedRate: "Too many external pastes in a row. Continue typing your code.",
+    resetConfirm: "Restore default settings?",
+    errors: {
+      SyntaxError: "There is a syntax error in your program.",
+      TabError: "The indentation mixes tabs and spaces.",
+      IndentationError: "Check indentation: Python uses it to group code.",
+      NameError: "Python does not know a name used on this line.",
+      TypeError: "This operation does not work with these types of values.",
+      ValueError: "This value cannot be used in this operation.",
+      ZeroDivisionError: "You cannot divide by zero.",
+      IndexError: "The program tried to access an index that does not exist.",
+      EOFError: "The program requested input, but no input data was left.",
+      ModuleNotFoundError: "The module could not be found.",
+      KeyboardInterrupt: "Program execution was interrupted."
+    }
+  }
 };
 
 // src/input-data.js
@@ -24095,6 +24950,19 @@ function createFormatter({ $: $2, getEditor, getFileName, getNoticeKey, updateCo
 }
 
 // src/dashboard.js
+function formatPlural(language2, count, prefix, t3, number2) {
+  const category = new Intl.PluralRules(language2).select(count);
+  const suffix = category === "one" ? "One" : category === "few" ? "Few" : "Many";
+  return t3(prefix + suffix).replace("{count}", number2.format(count));
+}
+function projectMetaText(project, language2, t3, number2) {
+  const parts = [];
+  const fileCount = restoreFiles(project).length;
+  if (fileCount > 1) parts.push(formatPlural(language2, fileCount, "files", t3, number2));
+  const testCount = Array.isArray(project.inputSets) ? project.inputSets.filter((set) => set && (set.text?.length > 0 || !!set.expected || set.expectedEnabled === true)).length : project.input ? 1 : 0;
+  if (testCount > 0) parts.push(formatPlural(language2, testCount, "tests", t3, number2));
+  return parts.join(" \xB7 ");
+}
 function renderDashboard({ $: $2, settings: settings2, activity: activity2, activityHistory: activityHistory2, activityMonth: activityMonth2, projects: projects2, t: t3, openProject: openProject2, openProjectDialog: openProjectDialog2, removeProject: removeProject2 }) {
   const number2 = new Intl.NumberFormat(settings2.language);
   for (const [key, id2] of [["lines", "metricLines"], ["runs", "metricRuns"], ["tests", "metricTests"]]) {
@@ -24129,6 +24997,10 @@ function renderDashboard({ $: $2, settings: settings2, activity: activity2, acti
   const rows = [...projects2].sort((a, b) => b.modified - a.modified).map((project) => {
     const row = $2("projectRowTemplate").content.firstElementChild.cloneNode(true);
     row.querySelector(".project-name").textContent = project.name;
+    const meta2 = row.querySelector(".project-meta");
+    const metaText = projectMetaText(project, settings2.language, t3, number2);
+    meta2.textContent = metaText;
+    meta2.hidden = !metaText;
     const date = new Date(Number.isFinite(project.modified) ? project.modified : Date.now());
     const time = row.querySelector(".project-date");
     time.dateTime = date.toISOString();
@@ -24311,62 +25183,32 @@ function createProjectSave({ getProject, getEditor, getDB, getData, setSaveState
   } };
 }
 
-// src/python-runner.js
-function createPythonWorker({ getRunId, onMessage, onError }) {
-  let worker;
-  function terminate() {
-    worker?.terminate();
-    worker = void 0;
-  }
-  function start() {
-    terminate();
-    const current = new Worker(new URL("./worker.js", location.href), { type: "module" });
-    worker = current;
-    current.onmessage = ({ data }) => {
-      if (current !== worker || data.runId != null && data.runId !== getRunId()) return;
-      onMessage(data);
-    };
-    current.onerror = (event) => {
-      event.preventDefault();
-      if (current === worker) onError();
-    };
-    current.postMessage({ type: "init" });
-  }
-  return { start, terminate, post: (message) => worker.postMessage(message) };
-}
-
-// src/run-clock.js
-function createRunClock(onTimeout, limit = 3e4) {
-  let elapsed = 0, started = 0, timer;
-  function pause() {
-    if (started) {
-      elapsed += performance.now() - started;
-      started = 0;
-    }
-    clearTimeout(timer);
-  }
-  function resume() {
-    started = performance.now();
-    timer = setTimeout(onTimeout, Math.max(0, limit - elapsed));
-  }
-  function reset() {
-    clearTimeout(timer);
-    elapsed = 0;
-    started = 0;
-  }
-  return { pause, resume, reset, get elapsed() {
-    return elapsed;
-  } };
-}
-
 // src/input-panel.js
-function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setModeValue, scheduleSave: scheduleSave2 }) {
+function splitInputLines(value) {
+  return value.split(/\r\n|\n|\r/);
+}
+function lineSpan(value, lineNumber) {
+  const pattern = /\r\n|\n|\r/g;
+  let current = 1;
+  let start = 0;
+  while (current < lineNumber) {
+    const match = pattern.exec(value);
+    if (!match) return null;
+    start = match.index + match[0].length;
+    current++;
+  }
+  const next = pattern.exec(value);
+  const end = next ? next.index : value.length;
+  return { start, end, text: value.slice(start, end) };
+}
+function createInputPanel({ $: $2, data, t: t3, isBusy, getState, setModeValue, scheduleSave: scheduleSave2, confirmDialog: confirmDialog2 }) {
   const tabs = $2("inputSetTabs");
   const menu = $2("testActions");
   const hasData = (set) => !!set && (set.text.length > 0 || !!set.expected || set.expectedEnabled === true);
-  const setLabel2 = (index) => t3("inputSetDefault").replace("{number}", index + 1);
-  function renderInputSetControls2() {
-    const busy = isBusy2();
+  const setLabel = (index) => t3("inputSetDefault").replace("{number}", index + 1);
+  const isDefaultState = () => data.inputSets.length === 2 && !data.inputSets.some(hasData);
+  function renderInputSetControls() {
+    const busy = isBusy();
     tabs.querySelectorAll("[role=tab]").forEach((tab2) => {
       tab2.disabled = busy;
     });
@@ -24379,23 +25221,24 @@ function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setMo
     $2("runAll").setAttribute("aria-label", t3("runAll") + " (" + data.inputSets.length + ")");
     $2("clearInput").disabled = busy || !hasData(data.inputSets[data.activeInputSet]);
     $2("clearAllInputs").disabled = busy || !data.inputSets.some(hasData);
+    $2("resetInputSets").disabled = busy || isDefaultState();
     $2("deleteInputSet").disabled = busy || data.activeInputSet === 0;
     menu.querySelector("summary").setAttribute("aria-disabled", String(busy));
     if (busy) menu.open = false;
   }
   function renderInputCount() {
     $2("inputCount").textContent = t3("inputCount").replace("{count}", countInputLines($2("inputData").value));
-    renderInputSetControls2();
+    renderInputSetControls();
   }
   function updateTab(index) {
     const tab2 = tabs.children[index];
     if (!tab2) return;
     const filled = data.inputSets[index].text.length > 0;
     tab2.dataset.filled = String(filled);
-    tab2.setAttribute("aria-label", setLabel2(index) + (filled ? " \xB7 " + t3("testFilled") : ""));
-    tab2.title = setLabel2(index);
+    tab2.setAttribute("aria-label", setLabel(index) + (filled ? " \xB7 " + t3("testFilled") : ""));
+    tab2.title = setLabel(index);
   }
-  function renderInputSets2() {
+  function renderInputSets() {
     tabs.replaceChildren(...data.inputSets.map((_, index) => {
       const tab2 = document.createElement("button");
       tab2.type = "button";
@@ -24410,9 +25253,9 @@ function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setMo
     data.inputSets.forEach((_, index) => updateTab(index));
     $2("inputSetPanel").setAttribute("aria-labelledby", tabs.children[data.activeInputSet].id);
     renderInputCount();
-    renderLastInput2();
+    renderLastInput();
   }
-  function selectInputSet2(index, save = true, focus = false) {
+  function selectInputSet(index, save = true, focus = false) {
     if (index < 0 || index >= data.inputSets.length) return;
     data.activeInputSet = index;
     const set = data.inputSets[index];
@@ -24420,37 +25263,36 @@ function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setMo
     $2("expectedEnabled").checked = set.expectedEnabled === true;
     $2("expectedData").value = set.expected ?? "";
     $2("expectedArea").hidden = !set.expectedEnabled;
-    renderInputSets2();
+    renderInputSets();
     if (save) scheduleSave2();
     if (focus) tabs.children[index].focus();
     tabs.children[index].scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-  function updateInputSet2() {
+  function updateInputSet() {
     data.inputSets[data.activeInputSet].text = $2("inputData").value;
     updateTab(data.activeInputSet);
     renderInputCount();
-    renderLastInput2();
+    renderLastInput();
     scheduleSave2();
   }
-  function renderLastInput2() {
+  function renderLastInput() {
     const current = data.lastPreparedLine > 0 && data.inputSets[data.activeInputSet] === data.runInputSet && $2("inputData").value === data.preparedSnapshot;
     $2("lastInputRow").hidden = !current;
     $2("inputHelp").hidden = current;
     if (!current) return;
-    const line = data.preparedSnapshot.split("\n")[data.lastPreparedLine - 1];
+    const line = splitInputLines(data.preparedSnapshot)[data.lastPreparedLine - 1] ?? "";
     $2("lastInputLabel").textContent = t3("lastInput").replace("{line}", data.lastPreparedLine);
     $2("lastInputValue").textContent = line === "" ? t3("blankInput") : line;
   }
-  function selectLastInput2() {
+  function selectLastInput() {
     const field = $2("inputData");
     if ($2("lastInputRow").hidden) return;
-    const lines = data.preparedSnapshot.split("\n");
-    const before = lines.slice(0, data.lastPreparedLine - 1);
-    const start = before.join("\n").length + (before.length ? 1 : 0);
+    const span = lineSpan(data.preparedSnapshot, data.lastPreparedLine);
+    if (!span) return;
     field.focus();
-    field.setSelectionRange(start, start + lines[data.lastPreparedLine - 1].length);
+    field.setSelectionRange(span.start, span.end);
   }
-  function setMode2(value, save = true) {
+  function setMode(value, save = true) {
     setModeValue(value);
     document.querySelector(".console-panels").classList.toggle("has-input", value === "prepared");
     $2("workspace").classList.toggle("input-mode", value === "prepared");
@@ -24461,12 +25303,24 @@ function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setMo
     $2("preparedArea").hidden = value !== "prepared";
     if (save) scheduleSave2();
   }
+  function confirmTestAction(titleKey, description, acceptKey, action) {
+    menu.open = false;
+    confirmDialog2.open({
+      title: t3(titleKey),
+      description,
+      accept: t3(acceptKey),
+      focusOnCancel: menu.querySelector("summary"),
+      confirm: () => {
+        if (!isBusy()) action();
+      }
+    });
+  }
   tabs.addEventListener("click", (event) => {
     const tab2 = event.target.closest("[role=tab]");
-    if (tab2 && !isBusy2()) selectInputSet2([...tabs.children].indexOf(tab2), true, true);
+    if (tab2 && !isBusy()) selectInputSet([...tabs.children].indexOf(tab2), true, true);
   });
   tabs.addEventListener("keydown", (event) => {
-    if (isBusy2() || !event.target.matches("[role=tab]")) return;
+    if (isBusy() || !event.target.matches("[role=tab]")) return;
     const index = data.activeInputSet, count = data.inputSets.length;
     let next;
     if (event.key === "ArrowRight") next = (index + 1) % count;
@@ -24475,52 +25329,34 @@ function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setMo
     else if (event.key === "End") next = count - 1;
     else return;
     event.preventDefault();
-    selectInputSet2(next, true, true);
+    selectInputSet(next, true, true);
   });
   $2("addInputSet").addEventListener("click", () => {
-    if (isBusy2() || data.inputSets.length >= INPUT_SET_LIMIT) return;
+    if (isBusy() || data.inputSets.length >= INPUT_SET_LIMIT) return;
     data.inputSets.push({ text: "" });
-    selectInputSet2(data.inputSets.length - 1);
+    selectInputSet(data.inputSets.length - 1);
     $2("inputData").focus();
   });
   $2("expectedEnabled").addEventListener("change", (event) => {
     const set = data.inputSets[data.activeInputSet];
     set.expectedEnabled = event.target.checked;
     $2("expectedArea").hidden = !set.expectedEnabled;
-    renderInputSetControls2();
+    renderInputSetControls();
     scheduleSave2();
     if (set.expectedEnabled) $2("expectedData").focus();
   });
   $2("expectedData").addEventListener("input", (event) => {
     data.inputSets[data.activeInputSet].expected = event.target.value;
-    renderInputSetControls2();
+    renderInputSetControls();
     scheduleSave2();
   });
   menu.querySelector("summary").addEventListener("click", (event) => {
-    if (isBusy2()) event.preventDefault();
-  });
-  const confirmDialog = $2("testConfirmDialog");
-  let confirmedAction;
-  function confirmAction(title, description, accept, action) {
-    if (confirmDialog.open) return;
-    menu.open = false;
-    $2("testConfirmTitle").textContent = t3(title);
-    $2("testConfirmDescription").textContent = description;
-    $2("testConfirmAccept").textContent = t3(accept);
-    confirmedAction = action;
-    confirmDialog.returnValue = "";
-    confirmDialog.showModal();
-  }
-  confirmDialog.addEventListener("close", () => {
-    const action = confirmedAction;
-    confirmedAction = void 0;
-    if (confirmDialog.returnValue === "confirm" && !isBusy2()) action?.();
-    else menu.querySelector("summary").focus();
+    if (isBusy()) event.preventDefault();
   });
   $2("clearInput").addEventListener("click", () => {
-    if (isBusy2() || !hasData(data.inputSets[data.activeInputSet])) return;
+    if (isBusy() || !hasData(data.inputSets[data.activeInputSet])) return;
     const set = data.inputSets[data.activeInputSet];
-    confirmAction("clearCurrentTest", t3("clearInputConfirm"), "confirmClear", () => {
+    confirmTestAction("clearCurrentTest", t3("clearInputConfirm"), "confirmClear", () => {
       if (data.inputSets[data.activeInputSet] !== set) return;
       set.expected = "";
       set.expectedEnabled = false;
@@ -24528,13 +25364,13 @@ function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setMo
       $2("expectedData").value = "";
       $2("expectedArea").hidden = true;
       $2("inputData").value = "";
-      updateInputSet2();
+      updateInputSet();
       $2("inputData").focus();
     });
   });
   $2("clearAllInputs").addEventListener("click", () => {
-    if (isBusy2() || !data.inputSets.some(hasData)) return;
-    confirmAction("clearAllTests", t3("clearAllTestsConfirm"), "confirmClear", () => {
+    if (isBusy() || !data.inputSets.some(hasData)) return;
+    confirmTestAction("clearAllTests", t3("clearAllTestsConfirm"), "confirmClear", () => {
       for (const set of data.inputSets) {
         set.text = "";
         set.expected = "";
@@ -24544,18 +25380,26 @@ function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setMo
       $2("expectedEnabled").checked = false;
       $2("expectedData").value = "";
       $2("expectedArea").hidden = true;
-      renderInputSets2();
+      renderInputSets();
       scheduleSave2();
+      $2("inputData").focus();
+    });
+  });
+  $2("resetInputSets").addEventListener("click", () => {
+    if (isBusy() || isDefaultState()) return;
+    confirmTestAction("resetTests", t3("resetTestsConfirm"), "confirmResetTests", () => {
+      data.inputSets.splice(0, data.inputSets.length, { text: "" }, { text: "" });
+      selectInputSet(0, true, false);
       $2("inputData").focus();
     });
   });
   $2("deleteInputSet").addEventListener("click", () => {
     const index = data.activeInputSet, set = data.inputSets[index];
-    if (isBusy2() || index === 0) return;
-    confirmAction("deleteTest", t3("deleteTestConfirm").replace("{number}", index + 1), "confirmDelete", () => {
+    if (isBusy() || index === 0) return;
+    confirmTestAction("deleteTest", t3("deleteTestConfirm").replace("{number}", index + 1), "confirmDelete", () => {
       if (data.inputSets[index] !== set) return;
       data.inputSets.splice(index, 1);
-      selectInputSet2(Math.min(index, data.inputSets.length - 1), true, true);
+      selectInputSet(Math.min(index, data.inputSets.length - 1), true, true);
     });
   });
   document.addEventListener("click", (event) => {
@@ -24568,15 +25412,7 @@ function createInputPanel({ $: $2, data, t: t3, isBusy: isBusy2, getState, setMo
       event.stopPropagation();
     }
   });
-  return { setLabel: setLabel2, renderInputSetControls: renderInputSetControls2, renderInputSets: renderInputSets2, selectInputSet: selectInputSet2, updateInputSet: updateInputSet2, renderLastInput: renderLastInput2, selectLastInput: selectLastInput2, setMode: setMode2 };
-}
-
-// src/output-comparison.js
-function normalizeOutput(value) {
-  return value.replace(/\r\n?/g, "\n").replace(/\n$/, "");
-}
-function compareOutput(actual, expected) {
-  return normalizeOutput(actual) === normalizeOutput(expected);
+  return { setLabel, renderInputSetControls, renderInputSets, selectInputSet, updateInputSet, renderLastInput, selectLastInput, setMode };
 }
 
 // src/practice.js
@@ -24658,7 +25494,7 @@ function createPracticeTracker({ data, showNotice: showNotice2 }) {
 }
 
 // src/projects.js
-function createProjectActions({ $: $2, data, t: t3, showNotice: showNotice2, openProject: openProject2, renderDashboard: renderDashboard3 }) {
+function createProjectActions({ $: $2, data, t: t3, showNotice: showNotice2, openProject: openProject2, renderDashboard: renderDashboard3, confirmDialog: confirmDialog2 }) {
   function openProjectDialog2(project) {
     if (data.changingProject) return;
     data.projectBeingRenamed = project;
@@ -24702,21 +25538,362 @@ function createProjectActions({ $: $2, data, t: t3, showNotice: showNotice2, ope
     const row = [...$2("projectList").children].find((item) => item.dataset.projectId === project.id);
     row?.querySelector(".project-rename").focus();
   }
-  async function removeProject2(project) {
-    if (data.changingProject || !confirm(t3("deleteProjectConfirm").replace("{name}", () => project.name))) return;
-    data.changingProject = true;
-    try {
-      if (data.db) await deleteProject(data.db, project.id);
-      data.projects = data.projects.filter((item) => item.id !== project.id);
-      renderDashboard3();
-      ($2("projectList").querySelector(".project-open") ?? $2("newProject")).focus();
-    } catch {
-      showNotice2("storageError");
-    } finally {
-      data.changingProject = false;
-    }
+  function removeProject2(project) {
+    if (data.changingProject) return;
+    const row = [...$2("projectList").children].find((item) => item.dataset.projectId === project.id);
+    confirmDialog2.open({
+      title: t3("deleteProject"),
+      description: t3("deleteProjectConfirm").replace("{name}", () => project.name),
+      accept: t3("confirmDelete"),
+      danger: true,
+      focusOnCancel: row?.querySelector(".project-delete") ?? null,
+      confirm: async () => {
+        if (data.changingProject) return;
+        data.changingProject = true;
+        try {
+          if (data.db) await deleteProject(data.db, project.id);
+          data.projects = data.projects.filter((item) => item.id !== project.id);
+          renderDashboard3();
+          ($2("projectList").querySelector(".project-open") ?? $2("newProject")).focus();
+        } catch {
+          showNotice2("storageError");
+        } finally {
+          data.changingProject = false;
+        }
+      }
+    });
   }
   return { openProjectDialog: openProjectDialog2, saveProjectForm: saveProjectForm2, removeProject: removeProject2 };
+}
+
+// src/confirm-dialog.js
+function createConfirmDialog($2) {
+  const dialog = $2("testConfirmDialog");
+  let onConfirm;
+  let returnFocus;
+  dialog.addEventListener("close", () => {
+    const action = onConfirm;
+    const target = returnFocus;
+    onConfirm = void 0;
+    returnFocus = void 0;
+    if (dialog.returnValue === "confirm") {
+      action?.();
+    } else if (target?.isConnected) {
+      target.focus();
+    }
+  });
+  function open({ title, description, accept, danger = false, focusOnCancel = null, confirm: confirm2 }) {
+    if (dialog.open) return false;
+    $2("testConfirmTitle").textContent = title;
+    $2("testConfirmDescription").textContent = description;
+    const acceptButton = $2("testConfirmAccept");
+    acceptButton.textContent = accept;
+    acceptButton.classList.toggle("danger-action", danger);
+    onConfirm = confirm2;
+    returnFocus = focusOnCancel;
+    dialog.returnValue = "";
+    dialog.showModal();
+    return true;
+  }
+  return {
+    open,
+    get isOpen() {
+      return dialog.open;
+    }
+  };
+}
+
+// src/file-manager.js
+function createFileManager({
+  $: $2,
+  getFiles,
+  setFiles,
+  getActiveFile,
+  setActiveFile,
+  getEditor,
+  getRunFiles,
+  getErrorState,
+  isBusy,
+  t: t3,
+  renderError: renderError2,
+  updateCodeCopy: updateCodeCopy2,
+  scheduleSave: scheduleSave2,
+  confirmDialog: confirmDialog2
+}) {
+  const dialog = $2("fileDialog");
+  const form = $2("fileForm");
+  const input = $2("fileNameInput");
+  const errorBox = $2("fileNameError");
+  const submitButton = $2("saveFileName");
+  const titleEl = $2("fileDialogTitle");
+  let renaming = false;
+  function setDialogError(key = "", name2 = "") {
+    if (!key) {
+      errorBox.hidden = true;
+      errorBox.textContent = "";
+      input.removeAttribute("aria-invalid");
+      return;
+    }
+    errorBox.textContent = t3(key).replace("{name}", () => name2);
+    errorBox.hidden = false;
+    input.setAttribute("aria-invalid", "true");
+  }
+  function renderFiles() {
+    const files2 = getFiles();
+    const activeFile2 = getActiveFile();
+    const busy = isBusy();
+    const tabs = files2.map((file) => {
+      const tab2 = document.createElement("button");
+      tab2.type = "button";
+      tab2.className = "file-tab";
+      tab2.textContent = file.name;
+      tab2.setAttribute("aria-current", String(file.name === activeFile2));
+      tab2.disabled = busy;
+      tab2.onclick = () => switchFile(file.name);
+      return tab2;
+    });
+    $2("fileTabs").replaceChildren(...tabs);
+    $2("renameFile").disabled = activeFile2 === "main.py" || busy;
+    $2("deleteFile").disabled = activeFile2 === "main.py" || busy;
+    $2("addFile").disabled = busy;
+  }
+  function switchFile(name2) {
+    const editor2 = getEditor();
+    const files2 = getFiles();
+    if (!editor2 || name2 === getActiveFile() || !files2.some((file) => file.name === name2)) return;
+    setActiveFile(name2);
+    editor2.switchFile(name2, files2.find((file) => file.name === name2).code);
+    const { errorLine: errorLine2, errorReport } = getErrorState();
+    const snapshot = getRunFiles().find((file) => file.name === name2);
+    editor2.markError(
+      errorLine2 && errorReport?.filename === name2 && snapshot?.code === editor2.getCode() ? errorReport : null
+    );
+    renderError2();
+    renderFiles();
+    updateCodeCopy2();
+    scheduleSave2();
+    editor2.view.focus();
+  }
+  function openFileDialog(rename = false) {
+    if (isBusy() || dialog.open) return;
+    if (rename && getActiveFile() === "main.py") return;
+    renaming = rename;
+    const titleKey = rename ? "renameFile" : "addFile";
+    const buttonKey = rename ? "saveProjectName" : "createFile";
+    titleEl.dataset.i18n = titleKey;
+    titleEl.textContent = t3(titleKey);
+    submitButton.dataset.i18n = buttonKey;
+    submitButton.textContent = t3(buttonKey);
+    setDialogError();
+    const initial = rename ? getActiveFile() : "";
+    input.value = initial;
+    submitButton.disabled = !initial.trim();
+    dialog.showModal();
+    if (rename && initial.endsWith(".py")) {
+      input.focus();
+      input.setSelectionRange(0, initial.length - 3);
+    } else {
+      input.select();
+    }
+  }
+  function submitFileForm(event) {
+    event.preventDefault();
+    if (isBusy()) return;
+    const files2 = getFiles();
+    const activeFile2 = getActiveFile();
+    const result = validateFileName(
+      input.value,
+      files2.map((file) => file.name),
+      renaming ? activeFile2 : null
+    );
+    if (!result.ok) {
+      setDialogError(result.error, result.name);
+      input.focus();
+      return;
+    }
+    const { name: name2 } = result;
+    dialog.close();
+    if (renaming) {
+      if (name2 === activeFile2) return;
+      const target = files2.find((file) => file.name === activeFile2);
+      if (target) target.name = name2;
+      getEditor()?.renameFile(activeFile2, name2);
+      setActiveFile(name2);
+      renderFiles();
+      scheduleSave2();
+      getEditor()?.view.focus();
+    } else {
+      files2.push({ name: name2, code: "" });
+      switchFile(name2);
+    }
+  }
+  function deleteActiveFile() {
+    const activeFile2 = getActiveFile();
+    if (isBusy() || activeFile2 === "main.py") return;
+    confirmDialog2.open({
+      title: t3("deleteFile"),
+      description: t3("deleteFileConfirm").replace("{name}", () => activeFile2),
+      accept: t3("confirmDelete"),
+      danger: true,
+      focusOnCancel: $2("deleteFile"),
+      confirm: () => {
+        if (isBusy() || getActiveFile() !== activeFile2) return;
+        switchFile("main.py");
+        getEditor()?.forgetFile(activeFile2);
+        setFiles(getFiles().filter((file) => file.name !== activeFile2));
+        renderFiles();
+        scheduleSave2();
+      }
+    });
+  }
+  input.addEventListener("input", () => {
+    setDialogError();
+    submitButton.disabled = !input.value.trim();
+  });
+  form.addEventListener("submit", submitFileForm);
+  $2("cancelFileDialog").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    setDialogError();
+    submitButton.disabled = true;
+  });
+  $2("addFile").addEventListener("click", () => openFileDialog(false));
+  $2("renameFile").addEventListener("click", () => openFileDialog(true));
+  $2("deleteFile").addEventListener("click", deleteActiveFile);
+  return {
+    renderFiles,
+    switchFile,
+    openFileDialog,
+    deleteActiveFile,
+    get isDialogOpen() {
+      return dialog.open;
+    }
+  };
+}
+
+// src/python-runner.js
+function createPythonWorker({ getRunId, onMessage, onError }) {
+  let worker;
+  function terminate() {
+    worker?.terminate();
+    worker = void 0;
+  }
+  function start() {
+    terminate();
+    const current = new Worker(new URL("./worker.js", location.href), { type: "module" });
+    worker = current;
+    current.onmessage = ({ data }) => {
+      if (current !== worker || data.runId != null && data.runId !== getRunId()) return;
+      onMessage(data);
+    };
+    current.onerror = (event) => {
+      event.preventDefault();
+      if (current === worker) onError();
+    };
+    current.postMessage({ type: "init" });
+  }
+  return { start, terminate, post: (message) => worker.postMessage(message) };
+}
+
+// src/run-clock.js
+function createRunClock(onTimeout, limit = 3e4) {
+  let elapsed = 0, started = 0, timer;
+  function pause() {
+    if (started) {
+      elapsed += performance.now() - started;
+      started = 0;
+    }
+    clearTimeout(timer);
+  }
+  function resume() {
+    started = performance.now();
+    timer = setTimeout(onTimeout, Math.max(0, limit - elapsed));
+  }
+  function reset() {
+    clearTimeout(timer);
+    elapsed = 0;
+    started = 0;
+  }
+  return { pause, resume, reset, get elapsed() {
+    return elapsed;
+  } };
+}
+
+// src/output-comparison.js
+function normalizeOutput(value) {
+  return String(value ?? "").replace(/\r\n?/g, "\n").replace(/\n$/, "");
+}
+function compareOutput(actual, expected) {
+  return normalizeOutput(actual) === normalizeOutput(expected);
+}
+var MAX_DIFF_LINES = 40;
+function toLines(normalized) {
+  return normalized === "" ? [] : normalized.split("\n");
+}
+function lineDiffBounds(first, second) {
+  const a = Array.from(first);
+  const b = Array.from(second);
+  let prefix = 0;
+  while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
+  let suffix = 0;
+  while (suffix < a.length - prefix && suffix < b.length - prefix && a[a.length - 1 - suffix] === b[b.length - 1 - suffix]) {
+    suffix++;
+  }
+  return {
+    first: [prefix, a.length - suffix],
+    second: [prefix, b.length - suffix]
+  };
+}
+function collapseSpaces(line) {
+  return line.replace(/[ \t]+/g, " ").trim();
+}
+function detectMismatchReason(normActual, normExpected, actualLines, expectedLines) {
+  if (normActual === "" && normExpected !== "") return "empty";
+  if (normActual.trim() === normExpected.trim()) return "whitespace";
+  if (actualLines.length === expectedLines.length && actualLines.every((line, index) => collapseSpaces(line) === collapseSpaces(expectedLines[index]))) {
+    return "whitespace";
+  }
+  if (normActual.toLowerCase() === normExpected.toLowerCase()) return "case";
+  if (actualLines.length !== expectedLines.length) return "lineCount";
+  return "content";
+}
+function buildOutputDiff(actual, expected) {
+  const normActual = normalizeOutput(actual);
+  const normExpected = normalizeOutput(expected);
+  if (normActual === normExpected) return null;
+  const actualLines = toLines(normActual);
+  const expectedLines = toLines(normExpected);
+  const totalLines = Math.max(actualLines.length, expectedLines.length);
+  const shownLines = Math.min(totalLines, MAX_DIFF_LINES);
+  const rows = [];
+  for (let i = 0; i < shownLines; i++) {
+    const expectedLine = i < expectedLines.length ? expectedLines[i] : null;
+    const actualLine = i < actualLines.length ? actualLines[i] : null;
+    const equal = expectedLine === actualLine;
+    let expectedDiff = null;
+    let actualDiff = null;
+    if (!equal && expectedLine !== null && actualLine !== null) {
+      const bounds = lineDiffBounds(expectedLine, actualLine);
+      expectedDiff = bounds.first;
+      actualDiff = bounds.second;
+    }
+    rows.push({
+      lineNumber: i + 1,
+      expected: expectedLine,
+      actual: actualLine,
+      equal,
+      expectedDiff,
+      actualDiff
+    });
+  }
+  const reason = detectMismatchReason(normActual, normExpected, actualLines, expectedLines);
+  return {
+    reason,
+    rows,
+    totalLines,
+    truncated: totalLines > MAX_DIFF_LINES,
+    expectedLineCount: expectedLines.length,
+    actualLineCount: actualLines.length
+  };
 }
 
 // src/python-error-hints.ru.json
@@ -26417,68 +27594,718 @@ function explainError(language2, error, source) {
 }
 
 // src/console.js
-function renderError({ $: $2, settings: settings2, errorReport: errorReport2, errorLine: errorLine3, runCode: runCode2, runFiles: runFiles2, activeFile: activeFile2, editor: editor2, t: t3, switchFile: switchFile2 }) {
-  const explanation = explainError(settings2.language, errorReport2, runFiles2.find((file) => file.name === errorReport2?.filename)?.code ?? runCode2);
-  $2("errorHelp").hidden = !settings2.hints && errorReport2?.kind !== "ByteIndentationError" || !explanation;
+function appendVisibleText(parent, text, showSpaces) {
+  if (!showSpaces) {
+    parent.append(document.createTextNode(text));
+    return;
+  }
+  let buffer = "";
+  for (const ch of text) {
+    if (ch === " " || ch === "	") {
+      if (buffer) {
+        parent.append(document.createTextNode(buffer));
+        buffer = "";
+      }
+      const ws = document.createElement("span");
+      ws.className = "diff-ws";
+      ws.textContent = ch === " " ? "\xB7" : "\u2192";
+      parent.append(ws);
+    } else {
+      buffer += ch;
+    }
+  }
+  if (buffer) parent.append(document.createTextNode(buffer));
+}
+function renderDiffCell(value, range, markClass, showSpaces, t3) {
+  const cell = document.createElement("code");
+  cell.className = "diff-cell";
+  if (value === null) {
+    cell.classList.add("is-missing");
+    cell.textContent = t3("diffMissingLine");
+    return cell;
+  }
+  if (value === "") {
+    cell.classList.add("is-empty");
+    cell.textContent = t3("blankInput");
+    return cell;
+  }
+  if (!range) {
+    appendVisibleText(cell, value, showSpaces);
+    return cell;
+  }
+  const chars = Array.from(value);
+  const [from, to] = range;
+  const before = chars.slice(0, from).join("");
+  const middle = chars.slice(from, to).join("");
+  const after = chars.slice(to).join("");
+  if (before) appendVisibleText(cell, before, showSpaces);
+  if (middle) {
+    const mark = document.createElement("mark");
+    mark.className = markClass;
+    appendVisibleText(mark, middle, showSpaces);
+    cell.append(mark);
+  }
+  if (after) appendVisibleText(cell, after, showSpaces);
+  return cell;
+}
+function hasEdgeWhitespaceDiff(row) {
+  if (row.equal || row.expected === null || row.actual === null) return false;
+  const expTrim = row.expected.trim();
+  const actTrim = row.actual.trim();
+  if (expTrim === actTrim && row.expected !== row.actual) return true;
+  if (row.expectedDiff) {
+    const expSeg = Array.from(row.expected).slice(row.expectedDiff[0], row.expectedDiff[1]).join("");
+    if (expSeg && !expSeg.trim()) return true;
+  }
+  if (row.actualDiff) {
+    const actSeg = Array.from(row.actual).slice(row.actualDiff[0], row.actualDiff[1]).join("");
+    if (actSeg && !actSeg.trim()) return true;
+  }
+  return false;
+}
+function renderOutputDiff(container, diff, t3) {
+  if (!container) return;
+  if (!diff) {
+    container.hidden = true;
+    container.replaceChildren();
+    return;
+  }
+  container.hidden = false;
+  const head = document.createElement("div");
+  head.className = "diff-head";
+  const reasonMap = {
+    empty: "diffReasonEmpty",
+    whitespace: "diffReasonWhitespace",
+    case: "diffReasonCase",
+    lineCount: "diffReasonLineCount",
+    content: "diffReasonContent"
+  };
+  let hint = t3(reasonMap[diff.reason] ?? "diffReasonContent");
+  if (diff.reason === "lineCount") {
+    hint = hint.replace("{actual}", String(diff.actualLineCount)).replace("{expected}", String(diff.expectedLineCount));
+  }
+  head.textContent = hint;
+  const grid = document.createElement("div");
+  grid.className = "diff-grid";
+  const colNum = document.createElement("span");
+  colNum.className = "diff-col-head diff-col-num";
+  colNum.textContent = "#";
+  const colExpected = document.createElement("span");
+  colExpected.className = "diff-col-head";
+  colExpected.textContent = t3("diffExpected");
+  const colActual = document.createElement("span");
+  colActual.className = "diff-col-head";
+  colActual.textContent = t3("diffActual");
+  grid.append(colNum, colExpected, colActual);
+  for (const row of diff.rows) {
+    const showSpaces = diff.reason === "whitespace" || hasEdgeWhitespaceDiff(row);
+    const lineNo = document.createElement("span");
+    lineNo.className = "diff-line-no" + (row.equal ? "" : " is-diff");
+    lineNo.textContent = String(row.lineNumber);
+    const expCell = renderDiffCell(row.expected, row.expectedDiff, "diff-mark-expected", showSpaces, t3);
+    const actCell = renderDiffCell(row.actual, row.actualDiff, "diff-mark-actual", showSpaces, t3);
+    if (!row.equal) {
+      expCell.classList.add("is-diff", "is-expected");
+      actCell.classList.add("is-diff", "is-actual");
+    }
+    grid.append(lineNo, expCell, actCell);
+  }
+  const nodes = [head, grid];
+  if (diff.truncated) {
+    const foot = document.createElement("p");
+    foot.className = "diff-truncated";
+    foot.textContent = t3("diffTruncated").replace("{shown}", String(diff.rows.length)).replace("{total}", String(diff.totalLines));
+    nodes.push(foot);
+  }
+  container.replaceChildren(...nodes);
+}
+function renderError({ $: $2, settings: settings2, errorReport, errorLine: errorLine2, runCode, runFiles, editor: editor2, t: t3, switchFile }) {
+  const explanation = explainError(
+    settings2.language,
+    errorReport,
+    runFiles.find((file) => file.name === errorReport?.filename)?.code ?? runCode
+  );
+  $2("errorHelp").hidden = !settings2.hints && errorReport?.kind !== "ByteIndentationError" || !explanation;
   $2("errorSummary").textContent = explanation?.title ?? "";
   $2("errorSuggestion").hidden = !explanation?.hint;
   $2("errorSuggestion").textContent = explanation?.hint ?? "";
-  $2("errorLine").hidden = !errorLine3;
-  $2("errorLine").textContent = errorLine3 ? (errorReport2.filename ?? "main.py") + " \xB7 " + t3("line") + " " + errorLine3 : "";
+  $2("errorLine").hidden = !errorLine2;
+  $2("errorLine").textContent = errorLine2 ? (errorReport.filename ?? "main.py") + " \xB7 " + t3("line") + " " + errorLine2 : "";
   for (const section of $2("batchResults").children) {
     const report = section.errorReport;
-    const explanation2 = explainError(settings2.language, report, runFiles2.find((file) => file.name === report?.filename)?.code ?? runCode2);
+    const batchExplanation = explainError(
+      settings2.language,
+      report,
+      runFiles.find((file) => file.name === report?.filename)?.code ?? runCode
+    );
     const help = section.querySelector(".batch-error");
     const lineButton = section.querySelector(".batch-error-line");
-    help.hidden = !settings2.hints && report?.kind !== "ByteIndentationError" || !explanation2;
-    section.querySelector(".batch-error-summary").textContent = explanation2?.title ?? "";
+    help.hidden = !settings2.hints && report?.kind !== "ByteIndentationError" || !batchExplanation;
+    section.querySelector(".batch-error-summary").textContent = batchExplanation?.title ?? "";
     const suggestionElement = section.querySelector(".batch-error-suggestion");
-    suggestionElement.hidden = !explanation2?.hint;
-    suggestionElement.textContent = explanation2?.hint ?? "";
-    const snapshot = runFiles2.find((file) => file.name === report?.filename);
+    suggestionElement.hidden = !batchExplanation?.hint;
+    suggestionElement.textContent = batchExplanation?.hint ?? "";
+    const snapshot = runFiles.find((file) => file.name === report?.filename);
     const showLine = report?.line > 0 && !!snapshot;
     lineButton.hidden = !showLine;
     lineButton.textContent = showLine ? report.filename + " \xB7 " + t3("line") + " " + report.line : "";
     lineButton.onclick = showLine ? () => {
-      switchFile2(report.filename);
+      switchFile(report.filename);
       if (editor2.getCode() !== snapshot.code) return;
       editor2.markError(report);
       editor2.goError(report);
     } : null;
+    if (section.outputDiff) {
+      renderOutputDiff(section.querySelector(".batch-diff"), section.outputDiff, t3);
+    }
   }
+}
+
+// src/execution.js
+function createExecutionController({
+  $: $2,
+  getSettings,
+  getEditor,
+  getActiveProject,
+  isChangingProject,
+  getFiles,
+  getActiveFile,
+  getMode,
+  getInputSets,
+  getActiveInputSet,
+  getNoticeKey,
+  isRetryNotice,
+  t: t3,
+  showNotice: showNotice2,
+  clearNotice: clearNotice2,
+  resetCopyFeedback: resetCopyFeedback2,
+  recordActivity: recordActivity2,
+  recordPracticeCompletion,
+  onStateChange,
+  onPreparedRead,
+  onSwitchFile,
+  getSetLabel
+}) {
+  let state = "loading";
+  let currentRun = 0;
+  let inputBuffer;
+  let interruptBuffer;
+  let stopTimer;
+  let stopReason = "";
+  let failed = false;
+  let errorReport = null;
+  let errorLine2 = 0;
+  let outputText = "";
+  let outputLimited = false;
+  let outputDiff = null;
+  let runCode = "";
+  let runFiles = [];
+  let batch = null;
+  let batchSummary = null;
+  let runInputSet;
+  let runExpected;
+  let preparedSnapshot = "";
+  let lastPreparedLine = 0;
+  let practiceCandidate;
+  const isBusy = () => ["running", "waiting", "stopping"].includes(state);
+  function setEmptyOutputMessage(key) {
+    const placeholder2 = $2("emptyOutput");
+    placeholder2.dataset.i18n = key;
+    placeholder2.textContent = t3(key);
+  }
+  function updateOutputActions() {
+    $2("copy").disabled = !outputText;
+    $2("clear").disabled = !!batch || !outputText && !errorReport && !outputDiff && !$2("execution").textContent;
+  }
+  function renderDiff() {
+    renderOutputDiff($2("outputDiff"), outputDiff, t3);
+  }
+  function renderError2() {
+    renderError({
+      $: $2,
+      settings: getSettings(),
+      errorReport,
+      errorLine: errorLine2,
+      runCode,
+      runFiles,
+      editor: getEditor(),
+      t: t3,
+      switchFile: onSwitchFile
+    });
+  }
+  function renderState() {
+    const runButton = $2("run");
+    const stopButton = $2("stop");
+    const focused = document.activeElement;
+    const busy = isBusy();
+    $2("runtimeStatus").textContent = batch && state === "running" ? t3("batchProgress").replace("{number}", batch.index + 1).replace("{total}", batch.sets.length) : t3(state);
+    $2("statusDot").parentElement.dataset.runtime = state;
+    $2("statusDot").className = "status-dot " + (state === "ready" ? "ready" : state === "error" ? "error" : "");
+    runButton.hidden = busy;
+    stopButton.hidden = !busy;
+    runButton.disabled = state !== "ready";
+    stopButton.disabled = state === "stopping";
+    $2("interactive").disabled = busy || !crossOriginIsolated || typeof SharedArrayBuffer === "undefined";
+    $2("prepared").disabled = busy;
+    $2("restart").disabled = busy;
+    $2("newFile").disabled = busy;
+    $2("backToProjects").disabled = busy;
+    onStateChange();
+    if (busy && (focused === runButton || focused === $2("runAll")) && !stopButton.disabled) stopButton.focus();
+    if (state === "ready" && focused === stopButton) runButton.focus();
+  }
+  function setState(value) {
+    state = value;
+    renderState();
+  }
+  function followsOutput() {
+    const output = $2("output");
+    return output.scrollHeight - output.scrollTop - output.clientHeight < 40;
+  }
+  function append(text) {
+    const follow = followsOutput();
+    outputText += text;
+    if (batch) batch.resultText.appendData(text);
+    else $2("outputText").textContent = outputText;
+    updateOutputActions();
+    $2("emptyState").hidden = !!outputText || !!outputDiff || !$2("inputForm").hidden;
+    if (follow) $2("output").scrollTop = $2("output").scrollHeight;
+  }
+  function resetOutput() {
+    batchSummary = null;
+    outputText = "";
+    outputDiff = null;
+    $2("batchResults").replaceChildren();
+    setEmptyOutputMessage("emptyOutput");
+    resetCopyFeedback2();
+    outputLimited = false;
+    failed = false;
+    errorReport = null;
+    errorLine2 = 0;
+    getEditor()?.markError(null);
+    $2("outputText").textContent = "";
+    $2("emptyState").hidden = false;
+    $2("errorHelp").hidden = true;
+    $2("errorLine").hidden = true;
+    renderDiff();
+    $2("execution").textContent = "";
+    delete $2("execution").dataset.result;
+    $2("inputForm").hidden = true;
+    updateOutputActions();
+  }
+  function clearOutput() {
+    batchSummary = null;
+    $2("execution").textContent = "";
+    delete $2("execution").dataset.result;
+    outputText = "";
+    outputDiff = null;
+    errorReport = null;
+    errorLine2 = 0;
+    getEditor()?.markError(null);
+    $2("outputText").textContent = "";
+    $2("batchResults").replaceChildren();
+    setEmptyOutputMessage("outputCleared");
+    $2("emptyState").hidden = !$2("inputForm").hidden;
+    resetCopyFeedback2();
+    renderError2();
+    renderDiff();
+    updateOutputActions();
+    $2(isBusy() && !$2("inputForm").hidden ? "consoleInput" : "output").focus();
+  }
+  const runClock = createRunClock(() => stop(true));
+  function setBatchResult(resultState) {
+    const section = batch.section;
+    const label = section.querySelector(".batch-result-label");
+    const icon = section.querySelector(".batch-result-status .icon");
+    const key = {
+      success: "batchPassed",
+      match: "answerMatch",
+      mismatch: "answerMismatch",
+      unchecked: "answerUnchecked",
+      error: "failed",
+      stopped: "batchResultStopped"
+    }[resultState];
+    section.dataset.result = resultState;
+    label.dataset.i18n = key;
+    label.textContent = t3(key);
+    label.classList.toggle("sr-only", resultState === "success");
+    icon.toggleAttribute("hidden", resultState === "stopped" || resultState === "unchecked");
+    icon.querySelector("use").setAttribute("href", resultState === "success" || resultState === "match" ? "#icon-check" : "#icon-x");
+    const empty2 = section.querySelector(".batch-result-empty");
+    empty2.hidden = !["success", "match", "unchecked"].includes(resultState) || batch.resultText.length > 0;
+    empty2.textContent = t3("noOutput");
+  }
+  function renderBatchSummary() {
+    if (!batchSummary) return;
+    $2("execution").textContent = t3(batchSummary.stopped ? "batchStopped" : "batchSummary").replace("{passed}", batchSummary.passed).replace("{total}", batchSummary.total);
+    if (batchSummary.checked) {
+      $2("execution").textContent += " \xB7 " + t3("answerSummary").replace("{matched}", batchSummary.matched).replace("{checked}", batchSummary.checked);
+    }
+  }
+  function finishBatch(stopped) {
+    if (stopped) setBatchResult("stopped");
+    const { sets, passed, checked, matched } = batch;
+    batch = null;
+    $2("execution").dataset.result = stopped ? stopReason === "timeout" ? "error" : "stopped" : passed !== sets.length ? "error" : checked > matched ? "mismatch" : "success";
+    batchSummary = { stopped, passed, total: sets.length, checked, matched };
+    renderBatchSummary();
+    updateOutputActions();
+  }
+  function finish(completed = false) {
+    runClock.pause();
+    clearTimeout(stopTimer);
+    $2("inputForm").hidden = true;
+    if (completed && state !== "stopping" && practiceCandidate) {
+      const candidate = practiceCandidate;
+      practiceCandidate = void 0;
+      recordPracticeCompletion(candidate);
+    }
+    if (batch) {
+      if (state === "stopping") {
+        finishBatch(true);
+      } else {
+        if (!failed) batch.passed++;
+        let result = failed ? "error" : "success";
+        if (!failed && completed && runExpected.enabled) {
+          if (outputLimited) {
+            result = "unchecked";
+          } else {
+            batch.checked++;
+            if (compareOutput(batch.resultText.data, runExpected.value)) {
+              result = "match";
+              batch.matched++;
+            } else {
+              result = "mismatch";
+              const diff = buildOutputDiff(batch.resultText.data, runExpected.value);
+              batch.section.outputDiff = diff;
+              renderOutputDiff(batch.section.querySelector(".batch-diff"), diff, t3);
+            }
+          }
+        }
+        setBatchResult(result);
+        batch.index++;
+        if (batch.index < batch.sets.length) {
+          beginBatchSet();
+          return;
+        }
+        finishBatch(false);
+      }
+    } else {
+      let result = state === "stopping" ? stopReason : failed ? "failed" : "completed";
+      if (result === "completed" && completed && runExpected?.enabled) {
+        if (outputLimited) {
+          result = "answerUnchecked";
+        } else if (compareOutput(outputText, runExpected.value)) {
+          result = "answerMatch";
+        } else {
+          result = "answerMismatch";
+          outputDiff = buildOutputDiff(outputText, runExpected.value);
+          renderDiff();
+        }
+      }
+      if (!outputText && !failed && !outputDiff) {
+        if ($2("emptyOutput").dataset.i18n !== "outputCleared") setEmptyOutputMessage("noOutput");
+        $2("emptyState").hidden = false;
+      } else if (outputDiff) {
+        $2("emptyState").hidden = true;
+      }
+      $2("execution").dataset.result = ["completed", "answerMatch"].includes(result) ? "success" : result === "stopped" || result === "answerUnchecked" ? "stopped" : "error";
+      $2("execution").textContent = state === "stopping" ? t3(result) : `${t3(result)} \xB7 ${(runClock.elapsed / 1e3).toFixed(2)} s`;
+    }
+    setState("ready");
+    updateOutputActions();
+  }
+  const pythonWorker = createPythonWorker({
+    getRunId: () => currentRun,
+    onMessage(m) {
+      switch (m.type) {
+        case "initializing":
+          setState("initializing");
+          break;
+        case "ready":
+          setState("ready");
+          if (isRetryNotice()) clearNotice2();
+          break;
+        case "runtime_error":
+          setState("error");
+          showNotice2("loadError", true);
+          break;
+        case "stdout":
+          append(m.text);
+          break;
+        case "output_limit":
+          if (!outputLimited) {
+            outputLimited = true;
+            append(t3("limit"));
+          }
+          break;
+        case "prepared_read":
+          lastPreparedLine = m.line;
+          onPreparedRead();
+          break;
+        case "stdin_request": {
+          runClock.pause();
+          setState("waiting");
+          $2("inputForm").hidden = false;
+          $2("emptyState").hidden = true;
+          const output = $2("output");
+          output.scrollTop = output.scrollHeight;
+          $2("consoleInput").focus();
+          break;
+        }
+        case "python_error":
+          if (state === "stopping" && m.kind === "KeyboardInterrupt") break;
+          append(m.traceback);
+          failed = true;
+          if (batch) {
+            batch.section.errorReport = m;
+          } else {
+            errorReport = m;
+            errorLine2 = m.line || 0;
+            const editor2 = getEditor();
+            if (getActiveFile() === m.filename && editor2?.getCode() === runFiles.find((file) => file.name === m.filename)?.code) {
+              editor2.markError(m);
+            }
+          }
+          renderError2();
+          updateOutputActions();
+          break;
+        case "run_error":
+          if (state !== "stopping") {
+            failed = true;
+            append(m.message + "\n");
+          }
+          finish();
+          break;
+        case "run_complete":
+          finish(true);
+          break;
+      }
+    },
+    onError() {
+      runClock.pause();
+      $2("inputForm").hidden = true;
+      if (state === "loading" || state === "initializing") {
+        setState("error");
+        showNotice2("loadError", true);
+      } else {
+        showNotice2("workerError");
+        startWorker();
+      }
+    }
+  });
+  function startWorker() {
+    if (batch) finishBatch(true);
+    clearTimeout(stopTimer);
+    setState("loading");
+    pythonWorker.start();
+  }
+  function terminateWorker() {
+    clearTimeout(stopTimer);
+    runClock.pause();
+    pythonWorker.terminate();
+  }
+  function beginRun(inputSet, runMode) {
+    if (runMode === "prepared") recordActivity2({ tests: 1 });
+    currentRun++;
+    runClock.reset();
+    failed = false;
+    outputLimited = false;
+    inputBuffer = typeof SharedArrayBuffer === "function" ? new SharedArrayBuffer(65544) : new ArrayBuffer(65544);
+    interruptBuffer = typeof SharedArrayBuffer === "function" ? new SharedArrayBuffer(1) : new ArrayBuffer(1);
+    runInputSet = inputSet;
+    runExpected = { enabled: runMode === "prepared" && inputSet.expectedEnabled === true, value: inputSet.expected ?? "" };
+    preparedSnapshot = inputSet.text;
+    lastPreparedLine = 0;
+    onPreparedRead();
+    $2("consoleInput").value = "";
+    setState("running");
+    runClock.resume();
+    pythonWorker.post({
+      type: "run",
+      runId: currentRun,
+      code: runCode,
+      files: runFiles,
+      mode: runMode,
+      input: preparedSnapshot,
+      inputBuffer,
+      interruptBuffer
+    });
+  }
+  function prepareRun() {
+    stopReason = "";
+    recordActivity2({ runs: 1 });
+    resetOutput();
+    $2("emptyState").hidden = true;
+    runFiles = getFiles().map((file) => ({ ...file }));
+    runCode = runFiles.find((file) => file.name === "main.py").code;
+    const project = getActiveProject();
+    practiceCandidate = runCode.trim() && project ? { day: dayKey(), projectId: project.id } : void 0;
+  }
+  function run() {
+    if (!getActiveProject() || isChangingProject() || state !== "ready") return;
+    prepareRun();
+    beginRun(getInputSets()[getActiveInputSet()], getMode());
+  }
+  function beginBatchSet() {
+    const { sets, index } = batch;
+    const follow = followsOutput();
+    const section = $2("batchResultTemplate").content.firstElementChild.cloneNode(true);
+    const label = getSetLabel(index);
+    section.querySelector(".batch-title").textContent = label;
+    const status = section.querySelector(".batch-result-label");
+    status.textContent = t3("batchRunning");
+    status.dataset.i18n = "batchRunning";
+    batch.section = section;
+    batch.resultText = document.createTextNode("");
+    section.querySelector("pre").append(batch.resultText);
+    $2("batchResults").append(section);
+    if (index > 0) outputText += (outputText.endsWith("\n") ? "" : "\n") + "\n";
+    outputText += label + "\n";
+    updateOutputActions();
+    if (follow) $2("output").scrollTop = $2("output").scrollHeight;
+    beginRun(sets[index], "prepared");
+  }
+  function runAll() {
+    if (!getActiveProject() || isChangingProject() || state !== "ready" || getMode() !== "prepared") return;
+    prepareRun();
+    batch = { sets: getInputSets().slice(), index: 0, passed: 0, checked: 0, matched: 0 };
+    beginBatchSet();
+  }
+  function stop(timedOut = false) {
+    if (!isBusy() || state === "stopping") return;
+    runClock.pause();
+    stopReason = timedOut ? "timeout" : "stopped";
+    setState("stopping");
+    $2("execution").dataset.result = timedOut ? "error" : "stopped";
+    $2("execution").textContent = t3(stopReason);
+    append("\n" + t3(stopReason) + "\n");
+    $2("inputForm").hidden = true;
+    try {
+      Atomics.store(new Uint8Array(interruptBuffer), 0, 2);
+      const control = new Int32Array(inputBuffer, 0, 2);
+      Atomics.store(control, 0, 2);
+      Atomics.notify(control, 0);
+    } catch {
+    }
+    stopTimer = setTimeout(() => {
+      currentRun++;
+      startWorker();
+    }, 350);
+  }
+  function submitInput(event) {
+    event.preventDefault();
+    if (state !== "waiting") return;
+    const value = $2("consoleInput").value;
+    const bytes = new TextEncoder().encode(value);
+    if (bytes.length > 65536) {
+      showNotice2("inputTooLong");
+      return;
+    }
+    if (getNoticeKey() === "inputTooLong") clearNotice2();
+    append(value + "\n");
+    $2("consoleInput").value = "";
+    $2("inputForm").hidden = true;
+    const control = new Int32Array(inputBuffer, 0, 2);
+    new Uint8Array(inputBuffer, 8).set(bytes);
+    Atomics.store(control, 1, bytes.length);
+    Atomics.store(control, 0, 1);
+    Atomics.notify(control, 0);
+    setState("running");
+    runClock.resume();
+  }
+  function clearErrorOnEdit() {
+    errorLine2 = 0;
+    renderError2();
+  }
+  function goToErrorLine() {
+    if (!errorReport || !errorLine2) return;
+    const snapshot = runFiles.find((file) => file.name === errorReport.filename);
+    if (!snapshot || getFiles().find((file) => file.name === snapshot.name)?.code !== snapshot.code) return;
+    onSwitchFile(snapshot.name);
+    const editor2 = getEditor();
+    editor2?.markError(errorReport);
+    editor2?.goError(errorReport);
+  }
+  function resetForProject() {
+    practiceCandidate = void 0;
+    state = "loading";
+    resetOutput();
+  }
+  return {
+    get state() {
+      return state;
+    },
+    isBusy,
+    get outputText() {
+      return outputText;
+    },
+    get runFiles() {
+      return runFiles;
+    },
+    get errorReport() {
+      return errorReport;
+    },
+    get errorLine() {
+      return errorLine2;
+    },
+    get runInputSet() {
+      return runInputSet;
+    },
+    get preparedSnapshot() {
+      return preparedSnapshot;
+    },
+    get lastPreparedLine() {
+      return lastPreparedLine;
+    },
+    startWorker,
+    terminateWorker,
+    run,
+    runAll,
+    stop,
+    submitInput,
+    clearOutput,
+    resetOutput,
+    resetForProject,
+    clearErrorOnEdit,
+    goToErrorLine,
+    renderState,
+    renderError: renderError2,
+    renderDiff,
+    renderBatchSummary,
+    updateOutputActions
+  };
 }
 
 // src/main.js
 var $ = (id2) => document.getElementById(id2);
 var modifier = /Mac/i.test(navigator.platform) ? "\u2318" : "Ctrl";
-var settings = loadSettings();
 var systemDark = matchMedia("(prefers-color-scheme: dark)");
-var files = [];
-var activeFile = "main.py";
-var runFiles = [];
+var wideScreen = matchMedia("(min-width: 751px)");
+var settings = loadSettings();
 var db;
 var editor;
-var state = "loading";
-var currentRun = 0;
-var inputBuffer;
-var interruptBuffer;
-var waitingId;
-var stopTimer;
-var stopReason = "";
-var failed = false;
-var errorReport = null;
-var errorLine2 = 0;
-var outputText = "";
-var outputLimited = false;
-var runCode = "";
+var files = [];
+var activeFile = "main.py";
 var mode = "interactive";
-var noticeKey = "";
-var activeNoticeRetry = false;
-var t2 = (key) => dictionaries[settings.language]?.[key] ?? dictionaries.en[key] ?? key;
-var isBusy = () => ["running", "waiting", "stopping"].includes(state);
-var wideScreen = matchMedia("(min-width: 751px)");
-var consoleOnRight = () => settings.position === "right" && wideScreen.matches;
 var saveState = "unavailable";
+var noticeKey = "";
+var noticeOrigin = "";
+var activeNoticeRetry = false;
+var noticeTimer;
+var persistentNotices = /* @__PURE__ */ new Set(["loadError", "isolation", "storageError", "storageBlocked", "workerError"]);
+var projects = [];
+var activeProject;
+var activity = {};
+var activityMonth = monthKey();
+var activityHistory = {};
+var changingProject = false;
+var projectBeingRenamed;
+var inputSets = [];
+var activeInputSet = 0;
+var archivedInputSet = "";
+var t2 = (key) => dictionaries[settings.language]?.[key] ?? dictionaries.en[key] ?? key;
+var consoleOnRight = () => settings.position === "right" && wideScreen.matches;
 function renderSaveStatus() {
   const labels = { saving: "saving", saved: "saveLocal", error: "saveFailed", unavailable: "saveUnavailable" };
   const icons = { saving: "loader-2", saved: "check", error: "alert-circle", unavailable: "alert-circle" };
@@ -26491,65 +28318,25 @@ function setSaveState(value) {
   saveState = value;
   renderSaveStatus();
 }
-function translate() {
-  document.documentElement.lang = settings.language;
-  $("run").dataset.tooltip = t2("run") + " \xB7 " + (modifier === "\u2318" ? "\u2318 Enter" : "Ctrl+Enter");
-  document.querySelectorAll("[data-i18n]").forEach((el) => el.textContent = t2(el.dataset.i18n));
-  document.querySelectorAll("[data-title]").forEach((el) => {
-    el.dataset.tooltip = t2(el.dataset.title);
-    el.removeAttribute("title");
-    el.setAttribute("aria-label", t2(el.dataset.title));
-  });
-  document.querySelectorAll("[data-placeholder]").forEach((el) => el.placeholder = t2(el.dataset.placeholder));
-  document.querySelectorAll("[data-label]").forEach((el) => el.setAttribute("aria-label", t2(el.dataset.label)));
-  document.querySelectorAll(".batch-title").forEach((title, index) => title.textContent = setLabel(index));
-  if (noticeKey) $("noticeText").textContent = t2(noticeKey);
-  renderState();
-  renderSaveStatus();
-  renderError2();
-  renderBatchSummary();
-  renderInputSets();
-  if (!$("dashboard").hidden) renderDashboard2();
-}
-var noticeOrigin = "";
 function showNotice(key, retry = false, origin = "") {
+  clearTimeout(noticeTimer);
   noticeKey = key;
   noticeOrigin = origin;
   activeNoticeRetry = retry;
   $("noticeText").textContent = t2(key);
   $("notice").hidden = false;
   $("retry").hidden = !retry;
+  if (!retry && !persistentNotices.has(key)) {
+    noticeTimer = setTimeout(() => {
+      if (noticeKey === key) clearNotice();
+    }, 4500);
+  }
 }
 function clearNotice() {
+  clearTimeout(noticeTimer);
   noticeKey = "";
   noticeOrigin = "";
   $("notice").hidden = true;
-}
-function renderState() {
-  const run2 = $("run");
-  const stopButton = $("stop");
-  const focused = document.activeElement;
-  const busy = isBusy();
-  $("runtimeStatus").textContent = batch && state === "running" ? t2("batchProgress").replace("{number}", batch.index + 1).replace("{total}", batch.sets.length) : t2(state);
-  $("statusDot").parentElement.dataset.runtime = state;
-  $("statusDot").className = "status-dot " + (state === "ready" ? "ready" : state === "error" ? "error" : "");
-  run2.hidden = busy;
-  stopButton.hidden = !busy;
-  run2.disabled = state !== "ready";
-  stopButton.disabled = state === "stopping";
-  $("interactive").disabled = busy || !crossOriginIsolated || typeof SharedArrayBuffer === "undefined";
-  $("prepared").disabled = busy;
-  $("restart").disabled = busy;
-  $("newFile").disabled = busy;
-  $("backToProjects").disabled = busy;
-  renderInputSetControls();
-  if (editor) renderFiles();
-  if (busy && (focused === run2 || focused === $("runAll")) && !stopButton.disabled) stopButton.focus();
-  if (state === "ready" && focused === stopButton) run2.focus();
-}
-function setState(value) {
-  state = value;
-  renderState();
 }
 function saveSettings() {
   try {
@@ -26558,12 +28345,7 @@ function saveSettings() {
     showNotice("storageError");
   }
 }
-var { applySettings, applyPanelSizes } = createSettingsView({ $, getSettings: () => settings, getEditor: () => editor, getMode: () => mode, systemDark, consoleOnRight, t: t2, translate });
 var copyTimers = {};
-function updateOutputActions() {
-  $("copy").disabled = !outputText;
-  $("clear").disabled = !!batch || !outputText && !errorReport && !$("execution").textContent;
-}
 function resetCopyFeedback(id2 = "copy") {
   clearTimeout(copyTimers[id2]);
   const button = $(id2);
@@ -26586,42 +28368,22 @@ async function copyText(id2, text, success) {
   }
 }
 function updateCodeCopy() {
-  $("copyCode").disabled = !editor.getCode();
-  $("formatCode").disabled = !editor.getCode() || formatter.busy;
+  $("copyCode").disabled = !editor?.getCode();
+  $("formatCode").disabled = !editor?.getCode() || formatter.busy;
   resetCopyFeedback("copyCode");
 }
-var formatter = createFormatter({ $, getEditor: () => editor, getFileName: () => activeFile, getNoticeKey: () => noticeKey, updateCodeCopy, t: t2, showNotice, clearNotice });
-function setEmptyOutputMessage(key) {
-  const placeholder2 = $("emptyOutput");
-  placeholder2.dataset.i18n = key;
-  placeholder2.textContent = t2(key);
-}
-function clearOutput() {
-  batchSummary = null;
-  $("execution").textContent = "";
-  delete $("execution").dataset.result;
-  outputText = "";
-  errorReport = null;
-  errorLine2 = 0;
-  editor.markError(null);
-  $("outputText").textContent = "";
-  $("batchResults").replaceChildren();
-  setEmptyOutputMessage("outputCleared");
-  $("emptyState").hidden = !$("inputForm").hidden;
-  resetCopyFeedback();
-  renderError2();
-  updateOutputActions();
-  $(isBusy() && !$("inputForm").hidden ? "consoleInput" : "output").focus();
-}
+var confirmDialog = createConfirmDialog($);
+var formatter = createFormatter({
+  $,
+  getEditor: () => editor,
+  getFileName: () => activeFile,
+  getNoticeKey: () => noticeKey,
+  updateCodeCopy,
+  t: t2,
+  showNotice,
+  clearNotice
+});
 var { positionSettings, setSettingsOpen } = createSettingsPanel({ $, wideScreen });
-var projects = [];
-var activeProject;
-var activity = {};
-var activityMonth = monthKey();
-var activityHistory = {};
-var practiceCandidate;
-var changingProject = false;
-var projectBeingRenamed;
 var practiceData = {
   get db() {
     return db;
@@ -26643,8 +28405,174 @@ var practiceData = {
   }
 };
 var { countTypedCharacters, flushTyping, recordActivity, trackActivityWrite, activityWrites } = createPracticeTracker({ data: practiceData, showNotice });
+var projectSave = createProjectSave({
+  getProject: () => activeProject,
+  getEditor: () => editor,
+  getDB: () => db,
+  getData: () => ({
+    code: files.find((file) => file.name === "main.py")?.code ?? "",
+    files: files.map((file) => ({ ...file })),
+    activeFile,
+    inputSets,
+    activeInputSet,
+    archivedInputSet,
+    mode
+  }),
+  setSaveState,
+  showNotice,
+  getNoticeOrigin: () => noticeOrigin,
+  clearNotice
+});
+var scheduleSave = () => projectSave.scheduleSave();
+var fileManager;
+var inputPanel;
+var execution = createExecutionController({
+  $,
+  getSettings: () => settings,
+  getEditor: () => editor,
+  getActiveProject: () => activeProject,
+  isChangingProject: () => changingProject,
+  getFiles: () => files,
+  getActiveFile: () => activeFile,
+  getMode: () => mode,
+  getInputSets: () => inputSets,
+  getActiveInputSet: () => activeInputSet,
+  getNoticeKey: () => noticeKey,
+  isRetryNotice: () => activeNoticeRetry,
+  t: t2,
+  showNotice,
+  clearNotice,
+  resetCopyFeedback,
+  recordActivity,
+  recordPracticeCompletion({ day, projectId }) {
+    const month = day.slice(0, 7);
+    flushTyping();
+    if (db) {
+      trackActivityWrite(recordPractice(db, month, day, projectId));
+    } else {
+      const record = activityHistory[month] ?? (activityMonth === month ? activity : {});
+      activityHistory[month] = completePractice(record, day, projectId);
+      if (activityMonth === month) activity = activityHistory[month];
+    }
+  },
+  onStateChange() {
+    inputPanel?.renderInputSetControls();
+    if (editor) fileManager?.renderFiles();
+  },
+  onPreparedRead() {
+    inputPanel?.renderLastInput();
+  },
+  onSwitchFile(name2) {
+    fileManager?.switchFile(name2);
+  },
+  getSetLabel(index) {
+    return inputPanel ? inputPanel.setLabel(index) : String(index + 1);
+  }
+});
+fileManager = createFileManager({
+  $,
+  getFiles: () => files,
+  setFiles(next) {
+    files = next;
+  },
+  getActiveFile: () => activeFile,
+  setActiveFile(name2) {
+    activeFile = name2;
+  },
+  getEditor: () => editor,
+  getRunFiles: () => execution.runFiles,
+  getErrorState: () => ({ errorLine: execution.errorLine, errorReport: execution.errorReport }),
+  isBusy: execution.isBusy,
+  t: t2,
+  renderError: execution.renderError,
+  updateCodeCopy,
+  scheduleSave,
+  confirmDialog
+});
+var inputData = {
+  get inputSets() {
+    return inputSets;
+  },
+  get activeInputSet() {
+    return activeInputSet;
+  },
+  set activeInputSet(value) {
+    activeInputSet = value;
+  },
+  get runInputSet() {
+    return execution.runInputSet;
+  },
+  get preparedSnapshot() {
+    return execution.preparedSnapshot;
+  },
+  get lastPreparedLine() {
+    return execution.lastPreparedLine;
+  }
+};
+inputPanel = createInputPanel({
+  $,
+  data: inputData,
+  t: t2,
+  isBusy: execution.isBusy,
+  getState: () => execution.state,
+  setModeValue(value) {
+    mode = value;
+  },
+  scheduleSave,
+  confirmDialog
+});
+function translate() {
+  document.documentElement.lang = settings.language;
+  $("run").dataset.tooltip = t2("run") + " \xB7 " + (modifier === "\u2318" ? "\u2318 Enter" : "Ctrl+Enter");
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t2(el.dataset.i18n);
+  });
+  document.querySelectorAll("[data-title]").forEach((el) => {
+    el.dataset.tooltip = t2(el.dataset.title);
+    el.removeAttribute("title");
+    el.setAttribute("aria-label", t2(el.dataset.title));
+  });
+  document.querySelectorAll("[data-placeholder]").forEach((el) => {
+    el.placeholder = t2(el.dataset.placeholder);
+  });
+  document.querySelectorAll("[data-label]").forEach((el) => {
+    el.setAttribute("aria-label", t2(el.dataset.label));
+  });
+  document.querySelectorAll(".batch-title").forEach((title, index) => {
+    title.textContent = inputPanel.setLabel(index);
+  });
+  if (noticeKey) $("noticeText").textContent = t2(noticeKey);
+  execution.renderState();
+  renderSaveStatus();
+  execution.renderError();
+  execution.renderDiff();
+  execution.renderBatchSummary();
+  inputPanel.renderInputSets();
+  if (!$("dashboard").hidden) renderDashboard2();
+}
+var { applySettings, applyPanelSizes } = createSettingsView({
+  $,
+  getSettings: () => settings,
+  getEditor: () => editor,
+  getMode: () => mode,
+  systemDark,
+  consoleOnRight,
+  t: t2,
+  translate
+});
 function renderDashboard2() {
-  renderDashboard({ $, settings, activity, activityHistory, activityMonth, projects, t: t2, openProject, openProjectDialog, removeProject });
+  renderDashboard({
+    $,
+    settings,
+    activity,
+    activityHistory,
+    activityMonth,
+    projects,
+    t: t2,
+    openProject,
+    openProjectDialog,
+    removeProject
+  });
 }
 async function refreshDashboard() {
   flushTyping();
@@ -26676,17 +28604,6 @@ async function refreshDashboard() {
   renderDashboard2();
   return true;
 }
-var projectSave = createProjectSave({
-  getProject: () => activeProject,
-  getEditor: () => editor,
-  getDB: () => db,
-  getData: () => ({ code: files.find((file) => file.name === "main.py")?.code ?? "", files: files.map((file) => ({ ...file })), activeFile, inputSets, activeInputSet, archivedInputSet, mode }),
-  setSaveState,
-  showNotice,
-  getNoticeOrigin: () => noticeOrigin,
-  clearNotice
-});
-var scheduleSave = () => projectSave.scheduleSave();
 function setProjectView(open) {
   $("dashboard").hidden = open;
   for (const id2 of ["editorHeader", "workbench", "editorFooter"]) $(id2).hidden = !open;
@@ -26697,84 +28614,9 @@ function setProjectAddress(id2) {
   else url.searchParams.set("project", id2);
   if (url.href !== location.href) history.replaceState(history.state, "", url);
 }
-function fileText(key) {
-  const labels = {
-    add: ["\u041D\u043E\u0432\u044B\u0439 \u0444\u0430\u0439\u043B Python (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, helper.py)", "New Python file (for example, helper.py)"],
-    rename: ["\u041D\u043E\u0432\u043E\u0435 \u0438\u043C\u044F \u0444\u0430\u0439\u043B\u0430", "New file name"],
-    invalid: ["\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u043B\u0430\u0442\u0438\u043D\u0441\u043A\u0438\u0435 \u0431\u0443\u043A\u0432\u044B, \u0446\u0438\u0444\u0440\u044B \u0438 \u043F\u043E\u0434\u0447\u0451\u0440\u043A\u0438\u0432\u0430\u043D\u0438\u0435. \u0418\u043C\u044F \u0434\u043E\u043B\u0436\u043D\u043E \u0437\u0430\u043A\u0430\u043D\u0447\u0438\u0432\u0430\u0442\u044C\u0441\u044F \u043D\u0430 .py \u0438 \u043D\u0430\u0447\u0438\u043D\u0430\u0442\u044C\u0441\u044F \u0441 \u0431\u0443\u043A\u0432\u044B \u0438\u043B\u0438 \u043F\u043E\u0434\u0447\u0451\u0440\u043A\u0438\u0432\u0430\u043D\u0438\u044F.", "Use Latin letters, digits and underscores. Start with a letter or underscore and end with .py."],
-    duplicate: ["\u0424\u0430\u0439\u043B \u0441 \u0442\u0430\u043A\u0438\u043C \u0438\u043C\u0435\u043D\u0435\u043C \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442.", "A file with this name already exists."],
-    remove: ["\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0444\u0430\u0439\u043B \xAB{name}\xBB?", "Delete file \u201C{name}\u201D?"],
-    addLabel: ["\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0444\u0430\u0439\u043B", "Add file"],
-    renameLabel: ["\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u0444\u0430\u0439\u043B", "Rename file"],
-    deleteLabel: ["\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0444\u0430\u0439\u043B", "Delete file"]
-  };
-  return labels[key][settings.language === "ru" ? 0 : 1];
-}
-function renderFiles() {
-  const tabs = files.map((file) => {
-    const tab2 = document.createElement("button");
-    tab2.type = "button";
-    tab2.className = "file-tab";
-    tab2.textContent = file.name;
-    tab2.setAttribute("aria-current", String(file.name === activeFile));
-    tab2.onclick = () => switchFile(file.name);
-    return tab2;
-  });
-  $("fileTabs").replaceChildren(...tabs);
-  for (const [id2, key] of [["addFile", "addLabel"], ["renameFile", "renameLabel"], ["deleteFile", "deleteLabel"]]) {
-    $(id2).title = fileText(key);
-    $(id2).setAttribute("aria-label", fileText(key));
-  }
-  $("renameFile").disabled = activeFile === "main.py" || isBusy();
-  $("deleteFile").disabled = activeFile === "main.py" || isBusy();
-  $("addFile").disabled = isBusy();
-}
-function switchFile(name2) {
-  if (!editor || name2 === activeFile || !files.some((file) => file.name === name2)) return;
-  activeFile = name2;
-  editor.switchFile(name2, files.find((file) => file.name === name2).code);
-  applySettings();
-  const snapshot = runFiles.find((file) => file.name === name2);
-  editor.markError(errorLine2 && errorReport?.filename === name2 && snapshot?.code === editor.getCode() ? errorReport : null);
-  renderError2();
-  renderFiles();
-  updateCodeCopy();
-  scheduleSave();
-  editor.view.focus();
-}
-function editFileName(rename = false) {
-  const result = prompt(fileText(rename ? "rename" : "add"), rename ? activeFile : "");
-  if (result === null) return;
-  const name2 = result.trim();
-  if (!validFileName(name2)) {
-    alert(fileText("invalid"));
-    return;
-  }
-  if (name2 === activeFile && rename) return;
-  if (files.some((file) => file.name === name2)) {
-    alert(fileText("duplicate"));
-    return;
-  }
-  if (rename) {
-    const oldName = activeFile;
-    files.find((file) => file.name === oldName).name = name2;
-    editor.renameFile(oldName, name2);
-    activeFile = name2;
-    renderFiles();
-    scheduleSave();
-  } else {
-    files.push({ name: name2, code: "" });
-    switchFile(name2);
-  }
-}
-function deleteActiveFile() {
-  if (activeFile === "main.py" || !confirm(fileText("remove").replace("{name}", () => activeFile))) return;
-  const name2 = activeFile;
-  switchFile("main.py");
-  editor.forgetFile(name2);
-  files = files.filter((file) => file.name !== name2);
-  renderFiles();
-  scheduleSave();
+function handleBlockedInsert(reason) {
+  const key = reason === "rateLimit" ? "pasteBlockedRate" : reason ? "pasteBlockedCode" : "pasteBlocked";
+  if (!noticeKey || noticeKey.startsWith("pasteBlocked")) showNotice(key);
 }
 function openProject(project) {
   if (changingProject || activeProject) return;
@@ -26782,40 +28624,45 @@ function openProject(project) {
   activeProject = project;
   files = restoreFiles(project);
   activeFile = files.some((file) => file.name === project.activeFile) ? project.activeFile : "main.py";
-  practiceCandidate = void 0;
   projectSave.reset();
-  state = "loading";
-  editor = createEditor($("editor"), files.find((file) => file.name === activeFile).code, (update) => {
-    files.find((file) => file.name === activeFile).code = update.state.doc.toString();
-    scheduleSave();
-    updateCodeCopy();
-    errorLine2 = 0;
-    renderError2();
-    if (update.transactions.some((transaction) => transaction.isUserEvent("input"))) {
-      const lines = addedLines(update.startState.doc, update.state.doc);
-      if (lines) recordActivity({ lines });
-    }
-  }, () => {
-    const [line, col] = editor.cursor();
-    $("cursor").textContent = `Ln ${line}, Col ${col}`;
-  }, () => {
-    if (!noticeKey || noticeKey === "pasteBlocked") showNotice("pasteBlocked");
-  });
-  if (activeFile !== "main.py") editor.renameFile("main.py", activeFile);
-  renderFiles();
+  editor = createEditor(
+    $("editor"),
+    files.find((file) => file.name === activeFile).code,
+    (update) => {
+      files.find((file) => file.name === activeFile).code = update.state.doc.toString();
+      scheduleSave();
+      updateCodeCopy();
+      execution.clearErrorOnEdit();
+      if (update.transactions.some((transaction) => transaction.isUserEvent("input"))) {
+        const lines = addedLines(update.startState.doc, update.state.doc);
+        if (lines) recordActivity({ lines });
+      }
+    },
+    () => {
+      const [line, col] = editor.cursor();
+      $("cursor").textContent = `Ln ${line}, Col ${col}`;
+    },
+    handleBlockedInsert,
+    activeFile
+  );
+  fileManager.renderFiles();
   editor.view.dom.addEventListener("keydown", (event) => {
     if (!event.isTrusted || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.repeat || Array.from(event.key).length !== 1) return;
     countTypedCharacters(event.key);
+    editor.recordTyped(1);
   }, { capture: true });
   editor.view.dom.addEventListener("compositionend", (event) => {
-    if (event.isTrusted) countTypedCharacters(event.data ?? "");
+    if (!event.isTrusted) return;
+    const text = event.data ?? "";
+    countTypedCharacters(text);
+    editor.recordTyped(Array.from(text).length);
   });
   const restored = restoreInputSets(project);
   inputSets = restored.sets;
   archivedInputSet = restored.archivedInputSet;
-  selectInputSet(restored.active, false);
+  inputPanel.selectInputSet(restored.active, false);
   const isolationUnavailable = !crossOriginIsolated || typeof SharedArrayBuffer === "undefined";
-  setMode(isolationUnavailable ? "prepared" : project.mode || "interactive", false);
+  inputPanel.setMode(isolationUnavailable ? "prepared" : project.mode || "interactive", false);
   if (isolationUnavailable && !noticeKey) showNotice("isolation");
   const projectHeading = $("currentProjectName");
   projectHeading.textContent = project.name;
@@ -26823,21 +28670,21 @@ function openProject(project) {
   setSaveState(db ? "saved" : "unavailable");
   $("cursor").textContent = "Ln 1, Col 1";
   updateCodeCopy();
-  resetOutput();
+  execution.resetForProject();
   setProjectView(true);
   setProjectAddress(project.id);
   applySettings();
-  startWorker();
+  execution.startWorker();
   editor.view.focus();
 }
 async function returnToDashboard() {
-  if (!activeProject || isBusy() || changingProject) return;
+  if (!activeProject || execution.isBusy() || changingProject) return;
   changingProject = true;
   $("backToProjects").disabled = true;
   try {
     if (!await projectSave.flush()) return;
     if (!$("settingsPanel").hidden) setSettingsOpen(false);
-    pythonWorker.terminate();
+    execution.terminateWorker();
     editor.view.destroy();
     editor = void 0;
     activeProject = void 0;
@@ -26849,7 +28696,7 @@ async function returnToDashboard() {
     $("dashboardTitle").focus();
   } finally {
     changingProject = false;
-    $("backToProjects").disabled = isBusy();
+    $("backToProjects").disabled = execution.isBusy();
   }
 }
 var projectData = {
@@ -26875,350 +28722,19 @@ var projectData = {
     projects = value;
   }
 };
-var { openProjectDialog, saveProjectForm, removeProject } = createProjectActions({ $, data: projectData, t: t2, showNotice, openProject, renderDashboard: renderDashboard2 });
-var inputSets = [];
-var activeInputSet = 0;
-var archivedInputSet = "";
-var batch = null;
-var batchSummary = null;
-var runInputSet;
-var runExpected;
-var preparedSnapshot = "";
-var lastPreparedLine = 0;
-var inputData = {
-  get inputSets() {
-    return inputSets;
-  },
-  get activeInputSet() {
-    return activeInputSet;
-  },
-  set activeInputSet(value) {
-    activeInputSet = value;
-  },
-  get runInputSet() {
-    return runInputSet;
-  },
-  get preparedSnapshot() {
-    return preparedSnapshot;
-  },
-  get lastPreparedLine() {
-    return lastPreparedLine;
-  }
-};
-var { setLabel, renderInputSetControls, renderInputSets, selectInputSet, updateInputSet, renderLastInput, selectLastInput, setMode } = createInputPanel({
+var { openProjectDialog, saveProjectForm, removeProject } = createProjectActions({
   $,
-  data: inputData,
+  data: projectData,
   t: t2,
-  isBusy,
-  getState: () => state,
-  setModeValue: (value) => {
-    mode = value;
-  },
-  scheduleSave
+  showNotice,
+  openProject,
+  renderDashboard: renderDashboard2,
+  confirmDialog
 });
-function followsOutput() {
-  const output = $("output");
-  return output.scrollHeight - output.scrollTop - output.clientHeight < 40;
-}
-function append(text) {
-  const follow = followsOutput();
-  outputText += text;
-  if (batch) batch.resultText.appendData(text);
-  else $("outputText").textContent = outputText;
-  updateOutputActions();
-  $("emptyState").hidden = !!outputText || !$("inputForm").hidden;
-  if (follow) $("output").scrollTop = $("output").scrollHeight;
-}
-function resetOutput() {
-  batchSummary = null;
-  outputText = "";
-  $("batchResults").replaceChildren();
-  setEmptyOutputMessage("emptyOutput");
-  resetCopyFeedback();
-  outputLimited = false;
-  failed = false;
-  errorReport = null;
-  errorLine2 = 0;
-  editor.markError(null);
-  $("outputText").textContent = "";
-  $("emptyState").hidden = false;
-  $("errorHelp").hidden = true;
-  $("errorLine").hidden = true;
-  $("execution").textContent = "";
-  delete $("execution").dataset.result;
-  $("inputForm").hidden = true;
-  updateOutputActions();
-}
-function renderError2() {
-  renderError({ $, settings, errorReport, errorLine: errorLine2, runCode, runFiles, activeFile, editor, t: t2, switchFile });
-}
-var runClock = createRunClock(() => stop(true));
-var pauseClock = () => runClock.pause();
-var resumeClock = () => runClock.resume();
-function setBatchResult(state2) {
-  const section = batch.section;
-  const label = section.querySelector(".batch-result-label");
-  const icon = section.querySelector(".batch-result-status .icon");
-  const key = { success: "batchPassed", match: "answerMatch", mismatch: "answerMismatch", unchecked: "answerUnchecked", error: "failed", stopped: "batchResultStopped" }[state2];
-  section.dataset.result = state2;
-  label.dataset.i18n = key;
-  label.textContent = t2(key);
-  label.classList.toggle("sr-only", state2 === "success");
-  icon.toggleAttribute("hidden", state2 === "stopped" || state2 === "unchecked");
-  icon.querySelector("use").setAttribute("href", state2 === "success" || state2 === "match" ? "#icon-check" : "#icon-x");
-  const empty2 = section.querySelector(".batch-result-empty");
-  empty2.hidden = !["success", "match", "mismatch", "unchecked"].includes(state2) || batch.resultText.length > 0;
-  empty2.textContent = t2("noOutput");
-}
-function finishBatch(stopped) {
-  if (stopped) setBatchResult("stopped");
-  const { sets, passed, checked, matched } = batch;
-  batch = null;
-  $("execution").dataset.result = stopped ? stopReason === "timeout" ? "error" : "stopped" : passed !== sets.length ? "error" : checked > matched ? "mismatch" : "success";
-  batchSummary = { stopped, passed, total: sets.length, checked, matched };
-  renderBatchSummary();
-  updateOutputActions();
-}
-function renderBatchSummary() {
-  if (!batchSummary) return;
-  $("execution").textContent = t2(batchSummary.stopped ? "batchStopped" : "batchSummary").replace("{passed}", batchSummary.passed).replace("{total}", batchSummary.total);
-  if (batchSummary.checked) $("execution").textContent += " \xB7 " + t2("answerSummary").replace("{matched}", batchSummary.matched).replace("{checked}", batchSummary.checked);
-}
-function finish(completed = false) {
-  pauseClock();
-  clearTimeout(stopTimer);
-  $("inputForm").hidden = true;
-  if (completed && state !== "stopping" && practiceCandidate) {
-    const { day, projectId } = practiceCandidate;
-    practiceCandidate = void 0;
-    const month = day.slice(0, 7);
-    flushTyping();
-    if (db) trackActivityWrite(recordPractice(db, month, day, projectId));
-    else {
-      const record = activityHistory[month] ?? (activityMonth === month ? activity : {});
-      activityHistory[month] = completePractice(record, day, projectId);
-      if (activityMonth === month) activity = activityHistory[month];
-    }
-  }
-  if (batch) {
-    if (state === "stopping") {
-      finishBatch(true);
-    } else {
-      if (!failed) batch.passed++;
-      let result = failed ? "error" : "success";
-      if (!failed && completed && runExpected.enabled) {
-        if (outputLimited) result = "unchecked";
-        else {
-          batch.checked++;
-          result = compareOutput(batch.resultText.data, runExpected.value) ? "match" : "mismatch";
-          if (result === "match") batch.matched++;
-        }
-      }
-      setBatchResult(result);
-      batch.index++;
-      if (batch.index < batch.sets.length) {
-        beginBatchSet();
-        return;
-      }
-      finishBatch(false);
-    }
-  } else {
-    if (!outputText && !failed) {
-      if ($("emptyOutput").dataset.i18n !== "outputCleared") setEmptyOutputMessage("noOutput");
-      $("emptyState").hidden = false;
-    }
-    let result = state === "stopping" ? stopReason : failed ? "failed" : "completed";
-    if (result === "completed" && completed && runExpected?.enabled) result = outputLimited ? "answerUnchecked" : compareOutput(outputText, runExpected.value) ? "answerMatch" : "answerMismatch";
-    $("execution").dataset.result = ["completed", "answerMatch"].includes(result) ? "success" : result === "stopped" || result === "answerUnchecked" ? "stopped" : "error";
-    $("execution").textContent = state === "stopping" ? t2(result) : `${t2(result)} \xB7 ${(runClock.elapsed / 1e3).toFixed(2)} s`;
-  }
-  setState("ready");
-  updateOutputActions();
-}
-var pythonWorker = createPythonWorker({
-  getRunId: () => currentRun,
-  onMessage(m) {
-    switch (m.type) {
-      case "initializing":
-        setState("initializing");
-        break;
-      case "ready":
-        setState("ready");
-        if (activeNoticeRetry) clearNotice();
-        break;
-      case "runtime_error":
-        setState("error");
-        showNotice("loadError", true);
-        break;
-      case "stdout":
-        append(m.text);
-        break;
-      case "output_limit":
-        if (!outputLimited) {
-          outputLimited = true;
-          append(t2("limit"));
-        }
-        break;
-      case "prepared_read":
-        lastPreparedLine = m.line;
-        renderLastInput();
-        break;
-      case "stdin_request":
-        pauseClock();
-        waitingId = m.requestId;
-        setState("waiting");
-        $("inputForm").hidden = false;
-        $("emptyState").hidden = true;
-        const output = $("output");
-        output.scrollTop = output.scrollHeight;
-        $("consoleInput").focus();
-        break;
-      case "python_error":
-        if (state === "stopping" && m.kind === "KeyboardInterrupt") break;
-        append(m.traceback);
-        failed = true;
-        if (batch) {
-          batch.section.errorReport = m;
-        } else {
-          errorReport = m;
-          errorLine2 = m.line || 0;
-          if (activeFile === m.filename && editor.getCode() === runFiles.find((file) => file.name === m.filename)?.code) editor.markError(m);
-        }
-        renderError2();
-        updateOutputActions();
-        break;
-      case "run_error":
-        if (state !== "stopping") {
-          failed = true;
-          append(m.message + "\n");
-        }
-        finish();
-        break;
-      case "run_complete":
-        finish(true);
-        break;
-    }
-  },
-  onError() {
-    pauseClock();
-    $("inputForm").hidden = true;
-    if (state === "loading" || state === "initializing") {
-      setState("error");
-      showNotice("loadError", true);
-    } else {
-      showNotice("workerError");
-      startWorker();
-    }
-  }
-});
-function startWorker() {
-  if (batch) finishBatch(true);
-  clearTimeout(stopTimer);
-  setState("loading");
-  pythonWorker.start();
-}
-function beginRun(inputSet, runMode) {
-  if (runMode === "prepared") recordActivity({ tests: 1 });
-  currentRun++;
-  runClock.reset();
-  failed = false;
-  outputLimited = false;
-  inputBuffer = typeof SharedArrayBuffer === "function" ? new SharedArrayBuffer(65544) : new ArrayBuffer(65544);
-  interruptBuffer = typeof SharedArrayBuffer === "function" ? new SharedArrayBuffer(1) : new ArrayBuffer(1);
-  runInputSet = inputSet;
-  runExpected = { enabled: runMode === "prepared" && inputSet.expectedEnabled === true, value: inputSet.expected ?? "" };
-  preparedSnapshot = inputSet.text;
-  lastPreparedLine = 0;
-  renderLastInput();
-  $("consoleInput").value = "";
-  setState("running");
-  resumeClock();
-  pythonWorker.post({ type: "run", runId: currentRun, code: runCode, files: runFiles, mode: runMode, input: preparedSnapshot, inputBuffer, interruptBuffer });
-}
-function prepareRun() {
-  stopReason = "";
-  recordActivity({ runs: 1 });
-  resetOutput();
-  $("emptyState").hidden = true;
-  runFiles = files.map((file) => ({ ...file }));
-  runCode = runFiles.find((file) => file.name === "main.py").code;
-  practiceCandidate = runCode.trim() ? { day: dayKey(), projectId: activeProject.id } : void 0;
-}
-function run() {
-  if (!activeProject || changingProject || state !== "ready") return;
-  prepareRun();
-  beginRun(inputSets[activeInputSet], mode);
-}
-function beginBatchSet() {
-  const { sets, index } = batch;
-  const follow = followsOutput();
-  const section = $("batchResultTemplate").content.firstElementChild.cloneNode(true);
-  const label = setLabel(index);
-  section.querySelector(".batch-title").textContent = label;
-  const status = section.querySelector(".batch-result-label");
-  status.textContent = t2("batchRunning");
-  status.dataset.i18n = "batchRunning";
-  batch.section = section;
-  batch.resultText = document.createTextNode("");
-  section.querySelector("pre").append(batch.resultText);
-  $("batchResults").append(section);
-  if (index > 0) outputText += (outputText.endsWith("\n") ? "" : "\n") + "\n";
-  outputText += label + "\n";
-  updateOutputActions();
-  if (follow) $("output").scrollTop = $("output").scrollHeight;
-  beginRun(sets[index], "prepared");
-}
-function runAll() {
-  if (!activeProject || changingProject || state !== "ready" || mode !== "prepared") return;
-  prepareRun();
-  batch = { sets: inputSets.slice(), index: 0, passed: 0, checked: 0, matched: 0 };
-  beginBatchSet();
-}
-function stop(timedOut = false) {
-  if (!isBusy() || state === "stopping") return;
-  pauseClock();
-  stopReason = timedOut ? "timeout" : "stopped";
-  setState("stopping");
-  $("execution").dataset.result = timedOut ? "error" : "stopped";
-  $("execution").textContent = t2(stopReason);
-  append("\n" + t2(stopReason) + "\n");
-  $("inputForm").hidden = true;
-  try {
-    Atomics.store(new Uint8Array(interruptBuffer), 0, 2);
-    const control = new Int32Array(inputBuffer, 0, 2);
-    Atomics.store(control, 0, 2);
-    Atomics.notify(control, 0);
-  } catch {
-  }
-  stopTimer = setTimeout(() => {
-    currentRun++;
-    startWorker();
-  }, 350);
-}
-function submitInput(event) {
-  event.preventDefault();
-  if (state !== "waiting") return;
-  const value = $("consoleInput").value, bytes = new TextEncoder().encode(value);
-  if (bytes.length > 65536) {
-    showNotice("inputTooLong");
-    return;
-  }
-  if (noticeKey === "inputTooLong") clearNotice();
-  append(value + "\n");
-  $("consoleInput").value = "";
-  $("inputForm").hidden = true;
-  const control = new Int32Array(inputBuffer, 0, 2);
-  new Uint8Array(inputBuffer, 8).set(bytes);
-  Atomics.store(control, 1, bytes.length);
-  Atomics.store(control, 0, 1);
-  Atomics.notify(control, 0);
-  waitingId = null;
-  setState("running");
-  resumeClock();
-}
 function download() {
   const blob = new Blob([editor.getCode()], { type: "text/x-python;charset=utf-8" });
-  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
   a.href = url;
   a.download = "main.py";
   a.click();
@@ -27252,9 +28768,6 @@ function setupSettingsTabs() {
     }
     $("settingsPanel").querySelector(".settings-body").scrollTop = 0;
   }
-  bindTabs(tabs, activate);
-}
-function bindTabs(tabs, activate) {
   tabs.forEach((tab2, index) => {
     tab2.addEventListener("click", () => activate(tab2));
     tab2.addEventListener("keydown", (event) => {
@@ -27270,114 +28783,11 @@ function bindTabs(tabs, activate) {
     });
   });
 }
-function setupEvents() {
-  setupTooltips($("toolbarTooltip"));
-  setupSettingsTabs();
-  $("addFile").onclick = () => editFileName();
-  $("renameFile").onclick = () => editFileName(true);
-  $("deleteFile").onclick = deleteActiveFile;
-  $("newProject").onclick = () => openProjectDialog();
-  $("projectName").oninput = (event) => {
-    $("createProject").disabled = !event.target.value.trim();
-  };
-  $("projectDialog").addEventListener("close", () => {
-    $("createProject").disabled = true;
-  });
-  $("projectForm").onsubmit = saveProjectForm;
-  $("cancelProject").onclick = () => $("projectDialog").close();
-  $("backToProjects").onclick = returnToDashboard;
-  $("quickOpen").onclick = openFile;
-  $("quickSave").onclick = download;
-  $("toggleLayout").onclick = () => {
-    settings.position = settings.position === "right" ? "bottom" : "right";
-    saveSettings();
-    applySettings();
-  };
-  $("run").onclick = run;
-  $("stop").onclick = () => stop();
-  $("retry").onclick = startWorker;
-  $("noticeClose").onclick = clearNotice;
-  $("helpButton").onclick = () => {
-    $("helpRunShortcut").textContent = (modifier === "\u2318" ? "\u2318" : "Ctrl") + " + Enter";
-    $("helpDialog").showModal();
-  };
-  $("closeHelp").onclick = () => $("helpDialog").close();
-  $("settingsButton").onclick = () => setSettingsOpen($("settingsPanel").hidden);
-  $("closeSettings").onclick = () => setSettingsOpen(false);
-  $("newFile").onclick = () => {
-    if (!confirm(t2("confirmReplace"))) return;
-    setSettingsOpen(false);
-    editor.setCode("");
-    editor.view.focus();
-  };
-  $("restart").onclick = () => {
-    setSettingsOpen(false);
-    startWorker();
-  };
-  $("fileInput").onchange = (e) => importFile(e.target.files[0]);
-  $("clear").onclick = clearOutput;
-  $("copy").onclick = () => copyText("copy", outputText, "copied");
-  $("copyCode").onclick = () => copyText("copyCode", editor.getCode(), "codeCopied");
-  $("formatCode").onclick = formatter.formatCode;
-  window.addEventListener("resize", positionSettings);
-  $("interactive").onclick = () => setMode("interactive");
-  $("prepared").onclick = () => setMode("prepared");
-  $("runAll").onclick = runAll;
-  $("lastInputRow").onclick = selectLastInput;
-  $("inputData").oninput = updateInputSet;
-  $("inputForm").onsubmit = submitInput;
-  $("errorLine").onclick = () => {
-    if (!errorReport || !errorLine2) return;
-    const snapshot = runFiles.find((file) => file.name === errorReport.filename);
-    if (!snapshot || files.find((file) => file.name === snapshot.name)?.code !== snapshot.code) return;
-    switchFile(snapshot.name);
-    editor.markError(errorReport);
-    editor.goError(errorReport);
-  };
-  document.querySelectorAll("[data-setting]").forEach((el) => el.addEventListener("change", () => {
-    let v = el.type === "checkbox" ? el.checked : el.value;
-    if (el.type === "number") v = Math.max(+el.min, Math.min(+el.max, Number(v) || +el.min));
-    settings[el.dataset.setting] = v;
-    saveSettings();
-    applySettings();
-  }));
-  $("resetSettings").onclick = () => {
-    if (confirm(t2("resetConfirm"))) {
-      settings = { ...defaults2 };
-      saveSettings();
-      applySettings();
-    }
-  };
-  document.addEventListener("keydown", (e) => {
-    if (!activeProject || $("testConfirmDialog").open || $("helpDialog").open) return;
-    if (e.key === "Escape" && !$("settingsPanel").hidden) setSettingsOpen(false);
-    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-      const k = e.key.toLowerCase();
-      if (k === "enter" && state === "ready") {
-        e.preventDefault();
-        run();
-      }
-    }
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      projectSave.saveOnLeave();
-      flushTyping();
-    } else if (!activeProject && !changingProject) {
-      refreshDashboard();
-    }
-  });
-  window.addEventListener("pagehide", () => {
-    projectSave.saveOnLeave();
-    flushTyping();
-  });
-  systemDark.addEventListener("change", () => {
-    if (settings.theme === "system") applySettings();
-  });
-  wideScreen.addEventListener("change", applyPanelSizes);
+function setupSplitter() {
   const splitter = $("splitter");
   function resize(event) {
-    const rect = $("workspace").getBoundingClientRect(), right = consoleOnRight();
+    const rect = $("workspace").getBoundingClientRect();
+    const right = consoleOnRight();
     let pct = right ? (rect.right - event.clientX) / rect.width * 100 : (rect.bottom - event.clientY) / rect.height * 100;
     pct = Math.max(15, Math.min(60, pct));
     settings[right ? "rightSize" : "bottomSize"] = pct;
@@ -27406,6 +28816,124 @@ function setupEvents() {
     applyPanelSizes();
   };
 }
+function setupEvents() {
+  setupTooltips($("toolbarTooltip"));
+  setupSettingsTabs();
+  setupSplitter();
+  $("newProject").onclick = () => openProjectDialog();
+  $("projectName").oninput = (event) => {
+    $("createProject").disabled = !event.target.value.trim();
+  };
+  $("projectDialog").addEventListener("close", () => {
+    $("createProject").disabled = true;
+  });
+  $("projectForm").onsubmit = saveProjectForm;
+  $("cancelProject").onclick = () => $("projectDialog").close();
+  $("backToProjects").onclick = returnToDashboard;
+  $("quickOpen").onclick = openFile;
+  $("quickSave").onclick = download;
+  $("toggleLayout").onclick = () => {
+    settings.position = settings.position === "right" ? "bottom" : "right";
+    saveSettings();
+    applySettings();
+  };
+  $("run").onclick = execution.run;
+  $("stop").onclick = () => execution.stop();
+  $("retry").onclick = execution.startWorker;
+  $("noticeClose").onclick = clearNotice;
+  $("helpButton").onclick = () => {
+    $("helpRunShortcut").textContent = (modifier === "\u2318" ? "\u2318" : "Ctrl") + " + Enter";
+    $("helpDialog").showModal();
+  };
+  $("closeHelp").onclick = () => $("helpDialog").close();
+  $("settingsButton").onclick = () => setSettingsOpen($("settingsPanel").hidden);
+  $("closeSettings").onclick = () => setSettingsOpen(false);
+  $("newFile").onclick = () => {
+    if (execution.isBusy() || !editor) return;
+    setSettingsOpen(false);
+    confirmDialog.open({
+      title: t2("newFile"),
+      description: t2("clearFileConfirm").replace("{name}", () => activeFile),
+      accept: t2("confirmClear"),
+      danger: true,
+      focusOnCancel: $("settingsButton"),
+      confirm: () => {
+        if (execution.isBusy() || !editor) return;
+        editor.setCode("");
+        editor.view.focus();
+      }
+    });
+  };
+  $("restart").onclick = () => {
+    setSettingsOpen(false);
+    execution.startWorker();
+  };
+  $("fileInput").onchange = (e) => importFile(e.target.files[0]);
+  $("clear").onclick = execution.clearOutput;
+  $("copy").onclick = () => copyText("copy", execution.outputText, "copied");
+  $("copyCode").onclick = () => {
+    const code = editor.getCode();
+    editor.recordCopied(code);
+    copyText("copyCode", code, "codeCopied");
+  };
+  $("formatCode").onclick = formatter.formatCode;
+  window.addEventListener("resize", positionSettings);
+  $("interactive").onclick = () => inputPanel.setMode("interactive");
+  $("prepared").onclick = () => inputPanel.setMode("prepared");
+  $("runAll").onclick = execution.runAll;
+  $("lastInputRow").onclick = inputPanel.selectLastInput;
+  $("inputData").oninput = inputPanel.updateInputSet;
+  $("inputForm").onsubmit = execution.submitInput;
+  $("errorLine").onclick = execution.goToErrorLine;
+  document.querySelectorAll("[data-setting]").forEach((el) => el.addEventListener("change", () => {
+    let v = el.type === "checkbox" ? el.checked : el.value;
+    if (el.type === "number") v = Math.max(+el.min, Math.min(+el.max, Number(v) || +el.min));
+    settings[el.dataset.setting] = v;
+    saveSettings();
+    applySettings();
+  }));
+  $("resetSettings").onclick = () => {
+    setSettingsOpen(false);
+    confirmDialog.open({
+      title: t2("reset"),
+      description: t2("resetConfirm"),
+      accept: t2("confirmReset"),
+      focusOnCancel: $("settingsButton"),
+      confirm: () => {
+        settings = { ...defaults2 };
+        saveSettings();
+        applySettings();
+      }
+    });
+  };
+  document.addEventListener("keydown", (e) => {
+    if (!activeProject || confirmDialog.isOpen || fileManager.isDialogOpen || $("helpDialog").open) return;
+    if (e.key === "Escape" && !$("settingsPanel").hidden) setSettingsOpen(false);
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === "enter" && execution.state === "ready") {
+        e.preventDefault();
+        execution.run();
+      }
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      projectSave.saveOnLeave();
+      flushTyping();
+    } else if (!activeProject && !changingProject) {
+      refreshDashboard();
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    projectSave.saveOnLeave();
+    flushTyping();
+  });
+  systemDark.addEventListener("change", () => {
+    if (settings.theme === "system") applySettings();
+  });
+  wideScreen.addEventListener("change", applyPanelSizes);
+}
 async function init() {
   try {
     db = await openStorage();
@@ -27416,7 +28944,7 @@ async function init() {
   $("createProject").disabled = true;
   const { sets } = restoreInputSets();
   inputSets = sets;
-  setMode("interactive", false);
+  inputPanel.setMode("interactive", false);
   applySettings();
   const loaded = await refreshDashboard();
   const projectId = new URL(location.href).searchParams.get("project");
