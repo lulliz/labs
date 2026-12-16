@@ -1,0 +1,2563 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Медовая долина — Приключение мишки</title>
+<style>
+  :root {
+    --bg: #F3EFE6;
+    --card: #FFFDF8;
+    --border: #DDD3C0;
+    --border-strong: #C9BBA2;
+    --green: #2D5A3D;
+    --green-hover: #234730;
+    --green-soft: #E4EFE6;
+    --honey: #E5A932;
+    --honey-hover: #CE9220;
+    --honey-soft: #FDF3D7;
+    --wood: #6B472A;
+    --ink: #2B2118;
+    --muted: #726354;
+    --editor-bg: #1D2A22;
+    --editor-gutter: #16201A;
+    --editor-line: #25362C;
+    --editor-ink: #F3EFE6;
+    --ok: #2C7A4B;
+    --ok-soft: #E3F3E8;
+    --err: #BE4235;
+    --err-soft: #FBEAE8;
+    --radius: 14px;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #C9BBA2; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #B09F82; }
+
+  .ico {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ico-sm { width: 14px; height: 14px; }
+  .ico-lg { width: 18px; height: 18px; }
+
+  /* Header */
+  .topbar {
+    background: var(--green);
+    color: #FFFDF8;
+    border-bottom: 3px solid var(--wood);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .topbar-inner {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: var(--honey);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #FFFDF8;
+  }
+  .brand p {
+    margin: 0;
+    font-size: 11.5px;
+    color: #D2E2D7;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .header-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #234730;
+    border: 1px solid #3D7351;
+    font-size: 12px;
+    font-weight: 700;
+    color: #FFFDF8;
+  }
+  .header-progress-track {
+    width: 72px;
+    height: 6px;
+    border-radius: 99px;
+    background: #183222;
+    overflow: hidden;
+  }
+  .header-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--honey);
+    border-radius: 99px;
+    transition: width 0.3s ease;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #234730;
+    border: 1px solid #3D7351;
+    color: #E4EFE6;
+  }
+  .status-pill.ready {
+    background: #1F4E35;
+    border-color: #4D9A6B;
+    color: #D8F5E3;
+  }
+  .status-pill.error {
+    background: #6E2821;
+    border-color: #BE4235;
+    color: #FBEAE8;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--honey);
+    animation: pulse 1.2s infinite;
+  }
+  .status-pill.ready .status-dot { background: #52C47E; animation: none; }
+  .status-pill.error .status-dot { background: #F07367; animation: none; }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+
+  .teacher-toggle {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #4A7D5C;
+    background: #234730;
+    color: #E4EFE6;
+    font: 700 12px/1 var(--sans);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .teacher-toggle:hover { background: #366848; color: #FFFDF8; }
+  .teacher-toggle.active {
+    background: var(--honey);
+    border-color: var(--honey);
+    color: var(--ink);
+  }
+
+  /* Main Layout */
+  .app-shell {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 16px 20px 36px;
+    display: grid;
+    grid-template-columns: 274px minmax(0, 1.08fr) minmax(0, 0.96fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: sticky;
+    top: 76px;
+    max-height: calc(100vh - 94px);
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .sidebar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .sidebar-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--wood);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-section-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 12px 2px 6px;
+  }
+  .nav-section-label:first-of-type { margin-top: 2px; }
+
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .task-item {
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    transition: background 0.14s ease, border-color 0.14s ease;
+    font-family: var(--sans);
+  }
+  .task-item:hover:not(.locked) {
+    border-color: var(--green);
+    background: var(--green-soft);
+  }
+  .task-item.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: #FFFDF8;
+  }
+  .task-item.solved:not(.active) {
+    border-color: #B4D7C0;
+    background: var(--ok-soft);
+  }
+  .task-item.locked {
+    background: #EFE9DD;
+    border-color: #E2D9C8;
+    color: #938677;
+    cursor: not-allowed;
+  }
+  .task-item.shake { animation: shake 0.3s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-3px); }
+  }
+
+  .task-badge-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--green-soft);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .task-item.active .task-badge-num { background: var(--honey); color: var(--ink); }
+  .task-item.solved:not(.active) .task-badge-num { background: var(--ok); color: #FFFDF8; }
+  .task-item.locked .task-badge-num { background: #E2D9C8; color: #938677; }
+
+  .task-item-body { flex: 1; min-width: 0; }
+  .task-item-name { display: block; font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+  .task-item-sub { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .task-item.active .task-item-sub { color: #D3E4D8; }
+  .task-item.locked .task-item-sub { color: #9C9082; }
+
+  /* Linked Group Card for 06 & 07 */
+  .linked-group {
+    margin-top: 10px;
+    padding: 9px;
+    border-radius: 12px;
+    background: var(--honey-soft);
+    border: 1.5px solid #DEC07C;
+  }
+  .linked-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 7px;
+    padding: 0 2px;
+  }
+  .linked-group-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--wood);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .linked-group-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: #F2DFAC;
+    color: var(--wood);
+  }
+  .linked-group .task-item { background: var(--card); }
+  .linked-group .task-item.active { background: var(--green); }
+
+  /* Center Panel */
+  .task-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .task-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--green);
+  }
+  .task-kicker.expert { color: var(--wood); }
+  .task-title {
+    margin: 2px 0 0;
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  .callout {
+    border-radius: 11px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    line-height: 1.45;
+    background: var(--honey-soft);
+    border: 1.5px solid #E3C47E;
+    color: #4D3410;
+  }
+  .callout-body { flex: 1; }
+  .callout-btn {
+    margin-top: 7px;
+    appearance: none;
+    border: 1.5px solid var(--wood);
+    background: var(--card);
+    color: var(--wood);
+    border-radius: 7px;
+    padding: 4px 10px;
+    font: 700 11.5px var(--sans);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .callout-btn:hover { background: var(--wood); color: #FFFDF8; }
+
+  /* Task Brief */
+  details.brief {
+    background: var(--green-soft);
+    border: 1.5px solid #C4DACB;
+    border-radius: 11px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  details.brief summary {
+    padding: 9px 13px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.brief summary::-webkit-details-marker { display: none; }
+  details.brief summary::after { content: "▾"; font-size: 13px; color: var(--green); }
+  details.brief[open] summary::after { content: "▴"; }
+  .brief-body {
+    padding: 0 13px 13px;
+    border-top: 1px solid #C4DACB;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .brief-body p { margin: 8px 0 0; }
+  .brief-body ul { margin: 6px 0 0; padding-left: 18px; }
+  .brief-body li { margin: 3px 0; }
+  .brief-body code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 5px;
+    color: var(--green);
+  }
+
+  .examples-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .examples-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ex-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .ex-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .ex-label {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .ex-copy-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--wood);
+    border-radius: 5px;
+    padding: 2px 7px;
+    font: 700 10.5px var(--sans);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ex-copy-btn:hover { background: var(--honey-soft); border-color: var(--honey); }
+  .ex-box pre {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink);
+    white-space: pre-wrap;
+    line-height: 1.45;
+  }
+
+  /* Flat Dark-Pine Code Editor */
+  .editor-shell {
+    border: 2px solid var(--green);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--editor-bg);
+  }
+  .editor-bar {
+    background: var(--editor-gutter);
+    border-bottom: 1px solid #2A3D31;
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #9FB5A7;
+  }
+  .editor-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+  }
+  .editor-dots { display: flex; gap: 5px; }
+  .editor-dots span { width: 9px; height: 9px; border-radius: 50%; }
+  .editor-dots span:nth-child(1) { background: #BE4235; }
+  .editor-dots span:nth-child(2) { background: #E5A932; }
+  .editor-dots span:nth-child(3) { background: #2C7A4B; }
+
+  .editor-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .shortcut-hint {
+    font-size: 11px;
+    color: #7C9686;
+  }
+  .editor-reset-btn {
+    appearance: none;
+    border: 1px solid #324A3C;
+    background: transparent;
+    color: #C2D4C8;
+    border-radius: 6px;
+    padding: 3px 9px;
+    font: 600 11.5px var(--sans);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .editor-reset-btn:hover { background: var(--editor-line); color: #FFFDF8; }
+
+  .editor-body {
+    display: flex;
+    height: 260px;
+    position: relative;
+  }
+  .line-numbers {
+    width: 42px;
+    padding: 12px 8px 12px 0;
+    background: var(--editor-gutter);
+    border-right: 1px solid #2A3D31;
+    color: #637D6E;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 21px;
+    text-align: right;
+    user-select: none;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .editor-area-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  .active-line-hl {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 21px;
+    top: 12px;
+    background: var(--editor-line);
+    pointer-events: none;
+    z-index: 0;
+  }
+  textarea#code-editor {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    outline: none;
+    resize: none;
+    padding: 12px 14px;
+    background: transparent;
+    color: var(--editor-ink);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 21px;
+    tab-size: 4;
+    white-space: pre;
+    overflow: auto;
+  }
+  textarea#code-editor::placeholder { color: #678272; }
+
+  /* Single Primary Action Button */
+  .run-bar {
+    margin-top: 12px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .btn-check {
+    appearance: none;
+    border: 0;
+    border-radius: 10px;
+    padding: 11px 18px;
+    background: var(--green);
+    color: #FFFDF8;
+    font: 800 13.5px/1.2 var(--sans);
+    cursor: pointer;
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s ease;
+  }
+  .btn-check:hover:not(:disabled) { background: var(--green-hover); }
+  .btn-check:disabled { opacity: 0.6; cursor: wait; }
+
+  /* Error Card */
+  .error-card {
+    margin-top: 12px;
+    background: var(--err-soft);
+    border: 1.5px solid #E5B4AE;
+    border-left: 4px solid var(--err);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: #541B15;
+  }
+  .error-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+  }
+  .err-type-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--err);
+    color: #FFFDF8;
+  }
+  .err-line-badge {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--err);
+  }
+  .err-msg { font-size: 12.5px; font-weight: 700; margin: 0; }
+  .err-tip { font-size: 12px; color: #752A22; margin: 4px 0 0; }
+  details.err-raw { margin-top: 7px; font-size: 11.5px; }
+  details.err-raw summary { cursor: pointer; font-weight: 700; color: #752A22; }
+  details.err-raw pre {
+    margin: 6px 0 0;
+    padding: 7px 9px;
+    background: var(--card);
+    border: 1px solid #E5B4AE;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+
+  /* Test Results */
+  .tests-summary {
+    margin-top: 12px;
+    background: var(--green-soft);
+    border: 1.5px solid #C4DACB;
+    border-radius: 10px;
+    padding: 9px 12px;
+  }
+  .tests-summary-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--green);
+    margin-bottom: 6px;
+  }
+  .tests-bar {
+    height: 7px;
+    background: #CFE2D5;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .tests-bar-fill {
+    height: 100%;
+    background: var(--ok);
+    border-radius: 99px;
+    transition: width 0.3s ease;
+  }
+
+  .tests-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 10px;
+  }
+  details.test-row {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  details.test-row.pass { border-color: #B4D7C0; background: var(--ok-soft); }
+  details.test-row.fail { border-color: #E5B4AE; background: var(--err-soft); }
+  details.test-row summary {
+    padding: 8px 11px;
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  details.test-row summary::-webkit-details-marker { display: none; }
+  .test-row-left { display: inline-flex; align-items: center; gap: 7px; }
+  .test-pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  details.test-row.pass .test-pill { background: #CBE8D5; color: var(--ok); }
+  details.test-row.fail .test-pill { background: #F6D5D1; color: var(--err); }
+  .test-row-body {
+    padding: 0 11px 10px;
+    border-top: 1px solid rgba(43, 33, 24, 0.08);
+  }
+  .test-input-chip {
+    margin-top: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink);
+  }
+  .diff-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .diff-col {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    overflow-x: auto;
+  }
+  .diff-col-title {
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .diff-line { padding: 1px 4px; border-radius: 4px; white-space: pre; }
+  .diff-line.ok { color: var(--ok); }
+  .diff-line.exp { background: var(--ok-soft); color: #1D5E38; }
+  .diff-line.bad { background: #F8D6D2; color: #992B20; }
+  .hidden-note {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Right Column: Flat Vector Stage */
+  .stage-shell {
+    position: relative;
+    border-radius: 13px;
+    overflow: hidden;
+    border: 2px solid var(--wood);
+    background: #DCEEE0;
+    aspect-ratio: 16 / 11;
+    width: 100%;
+  }
+  canvas#game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .canvas-hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    pointer-events: none;
+  }
+  .hud-chip {
+    background: rgba(29, 42, 34, 0.9);
+    border: 1.5px solid #4A6956;
+    border-radius: 9px;
+    padding: 5px 8px;
+    color: #FFFDF8;
+  }
+  .hud-chip-lbl {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #BDD0C3;
+  }
+  .hud-chip-val {
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-chip.wood .hud-chip-val { color: var(--honey); font-family: var(--mono); }
+  .energy-track {
+    height: 5px;
+    background: #334A3C;
+    border-radius: 99px;
+    margin-top: 3px;
+    overflow: hidden;
+  }
+  .energy-fill {
+    height: 100%;
+    width: 50%;
+    background: var(--honey);
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+
+  .stage-speech {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    background: var(--card);
+    border: 1.5px solid var(--wood);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-speech.err {
+    background: var(--err-soft);
+    border-color: var(--err);
+    color: #6B2019;
+  }
+
+  /* Chapter Stepper */
+  .stepper {
+    margin-top: 12px;
+    background: var(--green-soft);
+    border: 1.5px solid #C4DACB;
+    border-radius: 11px;
+    padding: 10px 12px;
+  }
+  .stepper-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--green);
+  }
+  .stepper-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .step-btn {
+    appearance: none;
+    border: 1.5px solid #B3CEBC;
+    background: var(--card);
+    color: var(--green);
+    border-radius: 8px;
+    padding: 4px 9px;
+    font: 700 11.5px var(--sans);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .step-btn:hover { background: var(--honey-soft); border-color: var(--honey); color: var(--ink); }
+  .step-btn.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: #FFFDF8;
+  }
+
+  /* LMS Completion Card */
+  .lms-banner {
+    margin-top: 12px;
+    background: var(--green);
+    border: 2px solid var(--honey);
+    border-radius: 12px;
+    padding: 13px 14px;
+    color: #FFFDF8;
+  }
+  .lms-banner-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--honey);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .lms-banner-desc {
+    font-size: 12px;
+    color: #E4EFE6;
+    margin: 4px 0 10px;
+  }
+  .lms-banner-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-lms-copy {
+    appearance: none;
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 13px;
+    background: var(--honey);
+    color: var(--ink);
+    font: 800 12px var(--sans);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-lms-copy:hover { background: var(--honey-hover); }
+  .btn-lms-next {
+    appearance: none;
+    border: 1.5px solid #598E6C;
+    border-radius: 8px;
+    padding: 8px 13px;
+    background: #234730;
+    color: #FFFDF8;
+    font: 700 12px var(--sans);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-lms-next:hover { background: #1B3826; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--ink);
+    color: #FFFDF8;
+    border: 2px solid var(--honey);
+    border-radius: 10px;
+    padding: 9px 15px;
+    font-size: 12.5px;
+    font-weight: 700;
+    z-index: 90;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 1180px) {
+    .app-shell { grid-template-columns: 248px minmax(0, 1fr); }
+    .stage-panel { grid-column: 1 / -1; }
+  }
+  @media (max-width: 820px) {
+    .app-shell { grid-template-columns: 1fr; padding: 12px; }
+    .sidebar { position: static; max-height: none; }
+    .canvas-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .examples-grid, .diff-grid { grid-template-columns: 1fr; }
+    .shortcut-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 2L7 9h3l-4 7h4v6h4v-6h4l-4-7h3z"/></svg>
+      </div>
+      <div>
+        <h1>Медовая долина</h1>
+        <p>Помоги мишке пройти путь и проверь решение перед отправкой в LMS</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="header-progress">
+        <span id="header-progress-text">Выполнено 0 из 9</span>
+        <div class="header-progress-track"><div class="header-progress-fill" id="header-progress-fill"></div></div>
+      </div>
+      <div class="status-pill" id="engine-status">
+        <span class="status-dot"></span>
+        <span id="engine-status-text">Подготовка лесной мастерской...</span>
+      </div>
+      <button type="button" class="teacher-toggle" id="btn-teacher" title="Открыть все задачи для показа на уроке">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span>Режим учителя</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="app-shell">
+  <!-- LEFT SIDEBAR -->
+  <aside class="panel sidebar" aria-label="Карта маршрута">
+    <div class="sidebar-head">
+      <span class="sidebar-title">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        Карта маршрута
+      </span>
+    </div>
+
+    <div class="nav-section-label">Классная работа</div>
+    <div class="task-list" id="nav-classwork"></div>
+
+    <div class="linked-group">
+      <div class="linked-group-head">
+        <span class="linked-group-title">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          Сборка приключения
+        </span>
+        <span class="linked-group-tag">2 версии</span>
+      </div>
+      <div class="task-list" id="nav-assembly"></div>
+    </div>
+
+    <div class="nav-section-label">Эксперт</div>
+    <div class="task-list" id="nav-expert"></div>
+  </aside>
+
+  <!-- CENTER: Brief, Editor & Test Checker -->
+  <section class="panel">
+    <div class="task-header">
+      <div>
+        <div class="task-kicker" id="task-kicker">Классная работа · Задача 01</div>
+        <h2 class="task-title" id="task-title">Начало приключения</h2>
+      </div>
+    </div>
+
+    <div class="callout" id="dynamic-callout" hidden>
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <div class="callout-body" id="dynamic-callout-body"></div>
+    </div>
+
+    <details class="brief" id="task-brief" open>
+      <summary>Условие задачи и примеры</summary>
+      <div class="brief-body" id="brief-body"></div>
+    </details>
+
+    <div class="editor-shell">
+      <div class="editor-bar">
+        <div class="editor-bar-left">
+          <div class="editor-dots"><span></span><span></span><span></span></div>
+          <span>Редактор решения</span>
+        </div>
+        <div class="editor-bar-right">
+          <span class="shortcut-hint">Ctrl+Enter — проверить</span>
+          <button type="button" class="editor-reset-btn" id="btn-reset-code">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            Сбросить
+          </button>
+        </div>
+      </div>
+      <div class="editor-body">
+        <div class="line-numbers" id="line-numbers">1</div>
+        <div class="editor-area-wrap">
+          <div class="active-line-hl" id="active-line-hl"></div>
+          <textarea id="code-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="# Напиши своё решение здесь..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="run-bar">
+      <button type="button" class="btn-check" id="btn-run-tests">
+        <svg class="ico" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Проверить решение</span>
+      </button>
+    </div>
+
+    <div id="tests-summary-slot"></div>
+    <div id="tests-error-slot"></div>
+    <div class="tests-list" id="tests-list"></div>
+  </section>
+
+  <!-- RIGHT: Animated Flat Vector Bear Stage -->
+  <section class="panel stage-panel">
+    <div class="stage-shell">
+      <canvas id="game-canvas"></canvas>
+      <div class="canvas-hud">
+        <div class="hud-chip">
+          <div class="hud-chip-lbl">Мишка</div>
+          <div class="hud-chip-val" id="hud-name">Мишка</div>
+        </div>
+        <div class="hud-chip wood">
+          <div class="hud-chip-lbl">Значок</div>
+          <div class="hud-chip-val" id="hud-badge">—</div>
+        </div>
+        <div class="hud-chip">
+          <div class="hud-chip-lbl">Запас сил</div>
+          <div class="hud-chip-val" id="hud-energy">50</div>
+          <div class="energy-track"><div class="energy-fill" id="hud-energy-bar"></div></div>
+        </div>
+        <div class="hud-chip">
+          <div class="hud-chip-lbl">Ягоды</div>
+          <div class="hud-chip-val" id="hud-berries">0</div>
+        </div>
+      </div>
+      <div class="stage-speech" id="stage-speech">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span id="speech-text">Привет! Напиши решение слева и нажми «Проверить решение».</span>
+      </div>
+    </div>
+
+    <div class="stepper" id="stepper" hidden>
+      <div class="stepper-top">
+        <span>Главы приключения</span>
+        <button type="button" class="step-btn" id="btn-replay">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Повторить сцену
+        </button>
+      </div>
+      <div class="stepper-list" id="stepper-list"></div>
+    </div>
+
+    <div class="lms-banner" id="lms-banner" hidden>
+      <div class="lms-banner-title">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span>Все тесты пройдены — скопируй код и отправь в LMS</span>
+      </div>
+      <p class="lms-banner-desc">Отличная работа! Твоя программа прошла все проверки. Остался финальный шаг — сдай это решение в LMS.</p>
+      <div class="lms-banner-actions">
+        <button type="button" class="btn-lms-copy" id="btn-copy-lms">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span id="copy-lms-label">Скопировать код для LMS</span>
+        </button>
+        <button type="button" class="btn-lms-next" id="btn-next-task">
+          <span>Следующая задача</span>
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     1. TASKS (EXACTLY MATCHING student.html, ZERO SPOILERS)
+     ===================================================================== */
+  const TASKS = [
+    {
+      id: 1, code: '01', navGroup: 'classwork',
+      title: 'Начало приключения', shortTitle: 'Начало приключения',
+      unlockHint: 'Доступна сразу',
+      briefHtml: `
+        <p>Придумай имя своему мишке и помоги ему подготовиться к путешествию в медовую долину. Перед дорогой мишка завтракает. Изначально у него <strong>50</strong> единиц сил. Каждая ложка мёда добавляет <strong>10</strong> единиц.</p>
+        <p>Напиши программу, которая считывает имя мишки и количество ложек мёда (от 0 до 5 включительно) и выводит приветствие для мишки и его запас сил:</p>
+        <ul>
+          <li><code>Привет, имя</code></li>
+          <li><code>Запас сил: силы после завтрака</code></li>
+        </ul>
+      `,
+      examples: [
+        { input: 'Максим\n2', output: 'Привет, Максим\nЗапас сил: 70' },
+        { input: 'Саша\n0', output: 'Привет, Саша\nЗапас сил: 50' }
+      ],
+      tests: [
+        { name: 'Пример 1', open: true, input: ['Максим', '2'], expected: ['Привет, Максим', 'Запас сил: 70'] },
+        { name: 'Пример 2', open: true, input: ['Саша', '0'], expected: ['Привет, Саша', 'Запас сил: 50'] },
+        { name: 'Скрытый тест 1', open: false, input: ['Артём', '5'], expected: ['Привет, Артём', 'Запас сил: 100'] },
+        { name: 'Скрытый тест 2', open: false, input: ['Оля', '1'], expected: ['Привет, Оля', 'Запас сил: 60'] }
+      ]
+    },
+    {
+      id: 2, code: '02', navGroup: 'classwork',
+      title: 'Значок путешественника', shortTitle: 'Значок путешественника',
+      unlockHint: 'После задачи 01',
+      briefHtml: `
+        <p>Мишка получил рюкзак, а теперь хочет прикрепить к нему именной значок. Значок состоит из двух строк. В первой строке написаны первая и последняя буквы имени, а во второй — количество букв в имени.</p>
+        <p>Напиши программу, которая по имени мишки выводит сначала строку <code>Значок:</code>, а затем две строки, из которых состоит значок.</p>
+      `,
+      examples: [
+        { input: 'Максим', output: 'Значок:\nМм\n6' },
+        { input: 'Саша', output: 'Значок:\nСа\n4' }
+      ],
+      tests: [
+        { name: 'Пример 1', open: true, input: ['Максим'], expected: ['Значок:', 'Мм', '6'] },
+        { name: 'Пример 2', open: true, input: ['Саша'], expected: ['Значок:', 'Са', '4'] },
+        { name: 'Скрытый тест 1', open: false, input: ['Александра'], expected: ['Значок:', 'Аа', '10'] },
+        { name: 'Скрытый тест 2', open: false, input: ['Ян'], expected: ['Значок:', 'Ян', '2'] }
+      ]
+    },
+    {
+      id: 3, code: '03', navGroup: 'classwork',
+      title: 'Лесная развилка', shortTitle: 'Лесная развилка',
+      unlockHint: 'После задачи 02',
+      briefHtml: `
+        <p>За домом начинается лес. На развилке мишка может выбрать один из двух маршрутов:</p>
+        <ul>
+          <li>Если выбран маршрут <strong>1</strong> (ягодная тропа), мишка тратит 20 сил и находит 3 ягоды.</li>
+          <li>Если выбран маршрут <strong>2</strong> (лесная тропа), мишка тратит 10 сил и не находит ягод.</li>
+        </ul>
+        <p>В первой строке вводится количество энергии (от 50 до 100), во второй — номер маршрута (1 или 2). Выведи <code>Осталось сил: ...</code> и <code>Собрано ягод: ...</code>.</p>
+      `,
+      examples: [
+        { input: '70\n1', output: 'Осталось сил: 50\nСобрано ягод: 3' },
+        { input: '50\n2', output: 'Осталось сил: 40\nСобрано ягод: 0' }
+      ],
+      tests: [
+        { name: 'Пример 1', open: true, input: ['70', '1'], expected: ['Осталось сил: 50', 'Собрано ягод: 3'] },
+        { name: 'Пример 2', open: true, input: ['50', '2'], expected: ['Осталось сил: 40', 'Собрано ягод: 0'] },
+        { name: 'Скрытый тест 1', open: false, input: ['100', '1'], expected: ['Осталось сил: 80', 'Собрано ягод: 3'] },
+        { name: 'Скрытый тест 2', open: false, input: ['85', '2'], expected: ['Осталось сил: 75', 'Собрано ягод: 0'] }
+      ]
+    },
+    {
+      id: 4, code: '04', navGroup: 'classwork',
+      title: 'Загадка мудрой совы', shortTitle: 'Загадка мудрой совы',
+      unlockHint: 'После задачи 03',
+      briefHtml: `
+        <p>По дороге мишка встретил мудрую сову. Ответ на её загадку должен содержать <strong>не менее 5 символов</strong>, а <strong>первый и последний символы</strong> должны совпадать.</p>
+        <p>Вводятся текущий запас сил (30–100) и ответ на загадку. Если ответ подходит, выведи <code>Сова угостила мишку!</code> и добавь 10 сил. Затем в любом случае выведи <code>Запас сил: ...</code> и <code>Мишка добрался до Ягодной поляны!</code></p>
+      `,
+      examples: [
+        { input: '50\nарена', output: 'Сова угостила мишку!\nЗапас сил: 60\nМишка добрался до Ягодной поляны!' },
+        { input: '40\nтест', output: 'Запас сил: 40\nМишка добрался до Ягодной поляны!' }
+      ],
+      tests: [
+        { name: 'Пример 1', open: true, input: ['50', 'арена'], expected: ['Сова угостила мишку!', 'Запас сил: 60', 'Мишка добрался до Ягодной поляны!'] },
+        { name: 'Пример 2', open: true, input: ['40', 'тест'], expected: ['Запас сил: 40', 'Мишка добрался до Ягодной поляны!'] },
+        { name: 'Скрытый тест 1', open: false, input: ['60', 'лесник'], expected: ['Запас сил: 60', 'Мишка добрался до Ягодной поляны!'] },
+        { name: 'Скрытый тест 2', open: false, input: ['30', 'шалаш'], expected: ['Сова угостила мишку!', 'Запас сил: 40', 'Мишка добрался до Ягодной поляны!'] }
+      ]
+    },
+    {
+      id: 5, code: '05', navGroup: 'classwork',
+      title: 'Ягодная поляна', shortTitle: 'Ягодная поляна',
+      unlockHint: 'После задачи 04',
+      briefHtml: `
+        <p>На Ягодной поляне мишка собирает ещё немного ягод и раскладывает весь запас поровну в <strong>две одинаковые корзинки</strong> (ягоды целые).</p>
+        <p>Вводятся: количество ягод, которое уже есть, и количество дополнительно собранных ягод (1–1000). Выведи <code>Всего ягод: ...</code>, <code>Ягод в каждой корзинке: ...</code> и <code>Осталось ягод: ...</code>.</p>
+      `,
+      examples: [
+        { input: '3\n9', output: 'Всего ягод: 12\nЯгод в каждой корзинке: 6\nОсталось ягод: 0' },
+        { input: '0\n7', output: 'Всего ягод: 7\nЯгод в каждой корзинке: 3\nОсталось ягод: 1' }
+      ],
+      tests: [
+        { name: 'Пример 1', open: true, input: ['3', '9'], expected: ['Всего ягод: 12', 'Ягод в каждой корзинке: 6', 'Осталось ягод: 0'] },
+        { name: 'Пример 2', open: true, input: ['0', '7'], expected: ['Всего ягод: 7', 'Ягод в каждой корзинке: 3', 'Осталось ягод: 1'] },
+        { name: 'Скрытый тест 1', open: false, input: ['0', '1'], expected: ['Всего ягод: 1', 'Ягод в каждой корзинке: 0', 'Осталось ягод: 1'] },
+        { name: 'Скрытый тест 2', open: false, input: ['3', '99'], expected: ['Всего ягод: 102', 'Ягод в каждой корзинке: 51', 'Осталось ягод: 0'] }
+      ]
+    },
+    {
+      id: 6, code: '06', navGroup: 'assembly',
+      title: 'Великое лесное приключение (4 задачи)', shortTitle: 'Сборка (4 задачи)',
+      unlockHint: 'После задач 01–04',
+      briefHtml: `
+        <p>Объедини решения первых <strong>четырёх</strong> задач классной работы в одну программу. Вводятся по порядку: имя мишки, количество ложек мёда (0–5), номер маршрута (1 или 2) и ответ на загадку совы.</p>
+      `,
+      examples: [
+        { input: 'Максим\n2\n1\nарена', output: 'Привет, Максим\nЗапас сил: 70\nЗначок: Мм-6\nОсталось сил: 50\nСобрано ягод: 3\nСова угостила мишку!\nЗапас сил: 60\nМишка добрался до Ягодной поляны!' },
+        { input: 'Саша\n0\n2\nтест', output: 'Привет, Саша\nЗапас сил: 50\nЗначок: Са-4\nОсталось сил: 40\nСобрано ягод: 0\nЗапас сил: 40\nМишка добрался до Ягодной поляны!' }
+      ],
+      tests: [
+        { name: 'Пример 1', open: true, input: ['Максим', '2', '1', 'арена'], expected: ['Привет, Максим', 'Запас сил: 70', 'Значок: Мм-6', 'Осталось сил: 50', 'Собрано ягод: 3', 'Сова угостила мишку!', 'Запас сил: 60', 'Мишка добрался до Ягодной поляны!'] },
+        { name: 'Пример 2', open: true, input: ['Саша', '0', '2', 'тест'], expected: ['Привет, Саша', 'Запас сил: 50', 'Значок: Са-4', 'Осталось сил: 40', 'Собрано ягод: 0', 'Запас сил: 40', 'Мишка добрался до Ягодной поляны!'] },
+        { name: 'Скрытый тест 1', open: false, input: ['Дима', '3', '2', 'комок'], expected: ['Привет, Дима', 'Запас сил: 80', 'Значок: Да-4', 'Осталось сил: 70', 'Собрано ягод: 0', 'Сова угостила мишку!', 'Запас сил: 80', 'Мишка добрался до Ягодной поляны!'] }
+      ]
+    },
+    {
+      id: 7, code: '07', navGroup: 'assembly',
+      title: 'Великое лесное приключение (5 задач)', shortTitle: 'Сборка (5 задач)',
+      unlockHint: 'После задач 01–04',
+      briefHtml: `
+        <p>Объедини решения всех <strong>пяти</strong> задач классной работы в одну программу. Вводятся: имя мишки, ложки мёда (0–5), номер маршрута (1 или 2), ответ на загадку совы и количество дополнительно собранных ягод (1–1000).</p>
+      `,
+      examples: [
+        { input: 'Максим\n2\n1\nарена\n9', output: 'Привет, Максим\nЗапас сил: 70\nЗначок: Мм-6\nОсталось сил: 50\nСобрано ягод: 3\nСова угостила мишку!\nЗапас сил: 60\nМишка добрался до Ягодной поляны!\nВсего ягод: 12\nЯгод в каждой корзинке: 6\nОсталось ягод: 0' },
+        { input: 'Саша\n0\n2\nтест\n7', output: 'Привет, Саша\nЗапас сил: 50\nЗначок: Са-4\nОсталось сил: 40\nСобрано ягод: 0\nЗапас сил: 40\nМишка добрался до Ягодной поляны!\nВсего ягод: 7\nЯгод в каждой корзинке: 3\nОсталось ягод: 1' }
+      ],
+      tests: [
+        { name: 'Пример 1', open: true, input: ['Максим', '2', '1', 'арена', '9'], expected: ['Привет, Максим', 'Запас сил: 70', 'Значок: Мм-6', 'Осталось сил: 50', 'Собрано ягод: 3', 'Сова угостила мишку!', 'Запас сил: 60', 'Мишка добрался до Ягодной поляны!', 'Всего ягод: 12', 'Ягод в каждой корзинке: 6', 'Осталось ягод: 0'] },
+        { name: 'Пример 2', open: true, input: ['Саша', '0', '2', 'тест', '7'], expected: ['Привет, Саша', 'Запас сил: 50', 'Значок: Са-4', 'Осталось сил: 40', 'Собрано ягод: 0', 'Запас сил: 40', 'Мишка добрался до Ягодной поляны!', 'Всего ягод: 7', 'Ягод в каждой корзинке: 3', 'Осталось ягод: 1'] },
+        { name: 'Скрытый тест 1', open: false, input: ['Вера', '1', '1', 'привет', '4'], expected: ['Привет, Вера', 'Запас сил: 60', 'Значок: Ва-4', 'Осталось сил: 40', 'Собрано ягод: 3', 'Запас сил: 40', 'Мишка добрался до Ягодной поляны!', 'Всего ягод: 7', 'Ягод в каждой корзинке: 3', 'Осталось ягод: 1'] }
+      ]
+    },
+    {
+      id: 8, code: '08', navGroup: 'expert',
+      title: 'Переходим на новый уровень', shortTitle: 'Переходим на новый уровень',
+      unlockHint: 'После 05 и сборки',
+      briefHtml: `
+        <p>Лесные жители решают, сколько корзинок взять на пикник — две или три. Вводятся количество ягод (1–1000) и текущий запас сил (30–100):</p>
+        <ul>
+          <li>Без остатка и по 2, и по 3 → <code>Подходят оба варианта!</code> (+20 сил)</li>
+          <li>Только по 2 → <code>Подходят две корзинки!</code> (+10 сил)</li>
+          <li>Только по 3 → <code>Подходят три корзинки!</code> (+5 сил)</li>
+          <li>Иначе → <code>Нужно собрать ещё ягод!</code> (+0 сил)</li>
+        </ul>
+        <p>После этого выведи: <code>Итоговый запас сил: силы после награды</code>.</p>
+      `,
+      examples: [
+        { input: '6\n50', output: 'Подходят оба варианта!\nИтоговый запас сил: 70' },
+        { input: '2\n50', output: 'Подходят две корзинки!\nИтоговый запас сил: 60' }
+      ],
+      tests: [
+        { name: 'Пример 1', open: true, input: ['6', '50'], expected: ['Подходят оба варианта!', 'Итоговый запас сил: 70'] },
+        { name: 'Пример 2', open: true, input: ['2', '50'], expected: ['Подходят две корзинки!', 'Итоговый запас сил: 60'] },
+        { name: 'Скрытый тест 1', open: false, input: ['9', '40'], expected: ['Подходят три корзинки!', 'Итоговый запас сил: 45'] },
+        { name: 'Скрытый тест 2', open: false, input: ['7', '40'], expected: ['Нужно собрать ещё ягод!', 'Итоговый запас сил: 40'] }
+      ]
+    },
+    {
+      id: 9, code: '09', navGroup: 'expert',
+      title: 'Великое лесное приключение (все 6 задач)', shortTitle: 'Сборка (все 6 задач)',
+      unlockHint: 'После задачи 08',
+      briefHtml: `
+        <p>Объедини решения первых <strong>пяти</strong> задач классной работы и экспертной задачи. Вводятся: имя мишки, ложки мёда (0–5), номер маршрута (1 или 2), ответ на загадку совы и дополнительно собранные ягоды (1–1000).</p>
+      `,
+      examples: [
+        { input: 'Максим\n2\n1\nарена\n9', output: 'Привет, Максим\nЗапас сил: 70\nЗначок: Мм-6\nОсталось сил: 50\nСобрано ягод: 3\nСова угостила мишку!\nЗапас сил: 60\nМишка добрался до Ягодной поляны!\nВсего ягод: 12\nЯгод в каждой корзинке: 6\nОсталось ягод: 0\nПодходят оба варианта!\nИтоговый запас сил: 80\nПереходим на новый уровень!' },
+        { input: 'Саша\n0\n2\nтест\n7', output: 'Привет, Саша\nЗапас сил: 50\nЗначок: Са-4\nОсталось сил: 40\nСобрано ягод: 0\nЗапас сил: 40\nМишка добрался до Ягодной поляны!\nВсего ягод: 7\nЯгод в каждой корзинке: 3\nОсталось ягод: 1\nНужно собрать ещё ягод!\nИтоговый запас сил: 40\nМишке пора немного отдохнуть!' }
+      ],
+      tests: [
+        { name: 'Пример 1', open: true, input: ['Максим', '2', '1', 'арена', '9'], expected: ['Привет, Максим', 'Запас сил: 70', 'Значок: Мм-6', 'Осталось сил: 50', 'Собрано ягод: 3', 'Сова угостила мишку!', 'Запас сил: 60', 'Мишка добрался до Ягодной поляны!', 'Всего ягод: 12', 'Ягод в каждой корзинке: 6', 'Осталось ягод: 0', 'Подходят оба варианта!', 'Итоговый запас сил: 80', 'Переходим на новый уровень!'] },
+        { name: 'Пример 2', open: true, input: ['Саша', '0', '2', 'тест', '7'], expected: ['Привет, Саша', 'Запас сил: 50', 'Значок: Са-4', 'Осталось сил: 40', 'Собрано ягод: 0', 'Запас сил: 40', 'Мишка добрался до Ягодной поляны!', 'Всего ягод: 7', 'Ягод в каждой корзинке: 3', 'Осталось ягод: 1', 'Нужно собрать ещё ягод!', 'Итоговый запас сил: 40', 'Мишке пора немного отдохнуть!'] },
+        { name: 'Скрытый тест 1', open: false, input: ['Лев', '4', '2', 'шалаш', '9'], expected: ['Привет, Лев', 'Запас сил: 90', 'Значок: Лв-3', 'Осталось сил: 80', 'Собрано ягод: 0', 'Сова угостила мишку!', 'Запас сил: 90', 'Мишка добрался до Ягодной поляны!', 'Всего ягод: 9', 'Ягод в каждой корзинке: 4', 'Осталось ягод: 1', 'Подходят три корзинки!', 'Итоговый запас сил: 95', 'Переходим на новый уровень!'] },
+        { name: 'Скрытый тест 2', open: false, input: ['Нина', '0', '1', 'лес', '2'], expected: ['Привет, Нина', 'Запас сил: 50', 'Значок: На-4', 'Осталось сил: 30', 'Собрано ягод: 3', 'Запас сил: 30', 'Мишка добрался до Ягодной поляны!', 'Всего ягод: 5', 'Ягод в каждой корзинке: 2', 'Осталось ягод: 1', 'Нужно собрать ещё ягод!', 'Итоговый запас сил: 30', 'Мишке пора немного отдохнуть!'] }
+      ]
+    }
+  ];
+
+  /* =====================================================================
+     2. HIDDEN IN-BROWSER EXECUTION ENGINE WITH AUTOMATIC FALLBACK
+     ===================================================================== */
+  let runtime = null;
+  let runtimeReady = false;
+  const engineStatusEl = document.getElementById('engine-status');
+  const engineStatusText = document.getElementById('engine-status-text');
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function initEngine() {
+    const sources = [
+      { script: 'https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.js', index: 'https://cdn.jsdelivr.net/npm/pyodide@314.0.8/' },
+      { script: 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js', index: 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/' }
+    ];
+    for (const src of sources) {
+      try {
+        await loadScript(src.script);
+        if (typeof loadPyodide === 'undefined') continue;
+        runtime = await loadPyodide({ indexURL: src.index });
+        await runtime.runPythonAsync(`
+import sys, io, builtins, traceback
+
+def _run_solution(code_str, inputs_list):
+    buf = io.StringIO()
+    idx = 0
+    inputs = list(inputs_list)
+    def fake_input(prompt=''):
+        nonlocal idx
+        if idx >= len(inputs):
+            raise EOFError("Программа запросила больше строк ввода, чем есть в тесте.")
+        val = str(inputs[idx])
+        idx += 1
+        return val
+    old_stdout = sys.stdout
+    old_input = builtins.input
+    sys.stdout = buf
+    builtins.input = fake_input
+    ns = {"__name__": "__main__"}
+    try:
+        exec(compile(code_str, "<solution>", "exec"), ns)
+        return {"ok": True, "stdout": buf.getvalue()}
+    except SyntaxError as e:
+        return {
+            "ok": False, "stdout": buf.getvalue(),
+            "err_type": type(e).__name__, "err_msg": str(e.msg),
+            "lineno": e.lineno or 0, "raw": traceback.format_exc()
+        }
+    except Exception as e:
+        tb_list = traceback.extract_tb(e.__traceback__)
+        lineno = 0
+        for frame in reversed(tb_list):
+            if frame.filename == "<solution>":
+                lineno = frame.lineno
+                break
+        return {
+            "ok": False, "stdout": buf.getvalue(),
+            "err_type": type(e).__name__, "err_msg": str(e),
+            "lineno": lineno, "raw": traceback.format_exc()
+        }
+    finally:
+        sys.stdout = old_stdout
+        builtins.input = old_input
+`);
+        runtimeReady = true;
+        engineStatusEl.className = 'status-pill ready';
+        engineStatusText.textContent = 'Готово к проверке';
+        return;
+      } catch {}
+    }
+    engineStatusEl.className = 'status-pill error';
+    engineStatusText.textContent = 'Не удалось подключить проверку';
+  }
+
+  function getErrorGuidance(errType) {
+    const tips = {
+      SyntaxError: ['Синтаксическая ошибка в записи кода.', 'Проверь кавычки, закрытые скобки и двоеточие (:) в конце строк с if / elif / else.'],
+      IndentationError: ['Неправильные отступы в начале строки.', 'После if/elif/else нажимай Tab и следи, чтобы строки одного блока были на одном уровне.'],
+      NameError: ['Используется неизвестное имя переменной или функции.', 'Проверь, нет ли опечатки в названии переменной или команды (print, input, int).'],
+      ValueError: ['Неподходящее значение для преобразования.', 'Возможно, int() получил текст вместо числа — проверь порядок input() в условии.'],
+      TypeError: ['Несовместимые типы данных.', 'Нельзя складывать текст и число через +. Используй f-строки или запятую в print().'],
+      IndexError: ['Обращение к несуществующему символу строки.', 'Проверь индексы [0] и [-1] и убедись, что строка не пустая.'],
+      EOFError: ['Слишком много вызовов input().', 'Посчитай, сколько строк входных данных в условии задачи, и убери лишний input().'],
+      ZeroDivisionError: ['Деление на ноль.', 'Проверь делитель в выражении.']
+    };
+    return tips[errType] || ['Ошибка при выполнении программы.', 'Проверь указанную строку кода.'];
+  }
+
+  function renderErrorCard(res) {
+    const [msg, tip] = getErrorGuidance(res.err_type);
+    const lineLabel = res.lineno ? `Строка ${res.lineno}` : 'Ошибка запуска';
+    return `
+      <div class="error-card">
+        <div class="error-card-head">
+          <span class="err-type-badge">${escapeHtml(res.err_type || 'Ошибка')}</span>
+          <span class="err-line-badge">${escapeHtml(lineLabel)}</span>
+        </div>
+        <p class="err-msg">${escapeHtml(msg)}</p>
+        <p class="err-tip">${escapeHtml(tip)}</p>
+        <details class="err-raw">
+          <summary>Подробности ошибки</summary>
+          <pre>${escapeHtml(res.err_msg || res.raw || '')}</pre>
+        </details>
+      </div>
+    `;
+  }
+
+  async function runCode(code, inputs) {
+    if (!runtimeReady) {
+      return { ok: false, err_type: 'Ожидание', err_msg: 'Лесная мастерская ещё готовится, подожди пару секунд.', lineno: 0 };
+    }
+    if (!code.trim()) {
+      return { ok: false, err_type: 'Пусто', err_msg: 'Редактор пуст — напиши решение перед проверкой.', lineno: 0 };
+    }
+    const fn = runtime.globals.get('_run_solution');
+    const pyIn = runtime.toPy(inputs);
+    const proxy = fn(code, pyIn);
+    const res = proxy.toJs({ dict_converter: Object.fromEntries });
+    pyIn.destroy();
+    proxy.destroy();
+    return res;
+  }
+
+  /* =====================================================================
+     3. FLAT VECTOR 2D CANVAS BEAR & ANIMATED SCENES (ZERO GRADIENTS)
+     ===================================================================== */
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const scene = {
+    location: 'honey',
+    mood: 'idle', // idle | wave | happy | focus | error | sleepy
+    name: 'Мишка',
+    badge1: '?',
+    badge2: '',
+    energy: 50,
+    targetEnergy: 50,
+    berries: 0,
+    trail: 1,
+    owlRewarded: false,
+    gladePerBasket: 6,
+    gladeRem: 0,
+    expertOpt: 'both',
+    bounceT: 0,
+    stepPhase: 0,
+    confetti: [],
+    leaves: [
+      { x: 0.12, y: 0.24, s: 0.9, p: 0.3 },
+      { x: 0.84, y: 0.22, s: 0.85, p: 1.7 },
+      { x: 0.90, y: 0.48, s: 0.78, p: 3.1 },
+      { x: 0.20, y: 0.44, s: 0.7, p: 4.5 }
+    ],
+    clouds: [
+      { x: 0.16, y: 0.19, s: 1.0, speed: 0.008 },
+      { x: 0.62, y: 0.14, s: 0.8, speed: 0.006 }
+    ]
+  };
+
+  function spawnConfetti() {
+    const colors = ['#E5A932', '#2D5A3D', '#52B788', '#D98A47', '#F0C696', '#BE4235'];
+    scene.confetti = Array.from({ length: 46 }, () => ({
+      x: 260 + (Math.random() - 0.5) * 190,
+      y: 130 + (Math.random() - 0.5) * 40,
+      vx: (Math.random() - 0.5) * 5.2,
+      vy: -3.0 - Math.random() * 4.2,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      size: 5 + Math.random() * 5,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.22,
+      life: 1
+    }));
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+  function drawFlatForestBg(W, H, t) {
+    const isEvening = scene.location === 'owl' || scene.location === 'rest';
+    const isVictory = scene.location === 'levelup';
+
+    // Flat Sky
+    ctx.fillStyle = isEvening ? '#20384A' : (isVictory ? '#D9ECD4' : '#DCEEE0');
+    ctx.fillRect(0, 0, W, H);
+
+    // Sun / Moon & Stars (flat)
+    if (isEvening) {
+      ctx.fillStyle = '#FDF3D7';
+      ctx.beginPath(); ctx.arc(W * 0.85, H * 0.22, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#20384A';
+      ctx.beginPath(); ctx.arc(W * 0.85 + 8, H * 0.22 - 4, 18, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 12; i++) {
+        const sx = (i * 83 + 25) % W;
+        const sy = 54 + ((i * 29) % (H * 0.34));
+        const r = 1.6 + (Math.sin(t * 2.2 + i) > 0.4 ? 0.9 : 0);
+        ctx.fillStyle = '#F7E7B4';
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = '#FBE6A2';
+      ctx.beginPath(); ctx.arc(W * 0.84, H * 0.23, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#E5A932';
+      ctx.beginPath(); ctx.arc(W * 0.84, H * 0.23, 20, 0, Math.PI * 2); ctx.fill();
+
+      // Flat Drifting Clouds
+      ctx.fillStyle = '#F4F9F2';
+      scene.clouds.forEach(c => {
+        const cx = ((c.x + t * c.speed) % 1.25 - 0.12) * W;
+        const cy = c.y * H;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 16 * c.s, 0, Math.PI * 2);
+        ctx.arc(cx + 16 * c.s, cy - 5 * c.s, 19 * c.s, 0, Math.PI * 2);
+        ctx.arc(cx + 34 * c.s, cy, 14 * c.s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Distant Hill
+    ctx.fillStyle = isEvening ? '#26473C' : '#9DC2A3';
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.68);
+    ctx.quadraticCurveTo(W * 0.28, H * 0.56, W * 0.58, H * 0.66);
+    ctx.quadraticCurveTo(W * 0.82, H * 0.72, W, H * 0.62);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+    // Swaying Pine Trees (flat cel-shaded)
+    for (let i = 0; i < 8; i++) {
+      const px = (i + 0.3) * (W / 7.5);
+      const py = H * 0.69;
+      const sway = Math.sin(t * 1.4 + i * 0.9) * 2.5;
+      const h = 48 + (i % 3) * 14;
+      ctx.fillStyle = isEvening ? '#19332A' : '#3E6E4E';
+      ctx.beginPath();
+      ctx.moveTo(px + sway, py - h);
+      ctx.lineTo(px - 26, py + 10);
+      ctx.lineTo(px + 26, py + 10);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = isEvening ? '#1F3F34' : '#4E8460';
+      ctx.beginPath();
+      ctx.moveTo(px + sway, py - h);
+      ctx.lineTo(px - 26, py + 10);
+      ctx.lineTo(px, py + 10);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // Foreground Meadow
+    ctx.fillStyle = isEvening ? '#1D3E31' : '#5F9366';
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.74);
+    ctx.quadraticCurveTo(W * 0.35, H * 0.67, W * 0.7, H * 0.74);
+    ctx.quadraticCurveTo(W * 0.88, H * 0.78, W, H * 0.73);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+    // Grass Tufts (like reference)
+    const drawTuft = (gx, gy, sc) => {
+      ctx.fillStyle = isEvening ? '#2E614B' : '#96C957';
+      ctx.beginPath();
+      ctx.moveTo(gx, gy); ctx.lineTo(gx - 10 * sc, gy - 14 * sc); ctx.lineTo(gx - 3 * sc, gy);
+      ctx.lineTo(gx, gy - 19 * sc); ctx.lineTo(gx + 4 * sc, gy);
+      ctx.lineTo(gx + 11 * sc, gy - 12 * sc); ctx.lineTo(gx + 7 * sc, gy);
+      ctx.closePath(); ctx.fill();
+    };
+    drawTuft(W * 0.14, H * 0.84, 1.0);
+    drawTuft(W * 0.56, H * 0.86, 0.85);
+    drawTuft(W * 0.86, H * 0.84, 1.05);
+
+    // Floating Green Leaves (like reference)
+    scene.leaves.forEach(lf => {
+      const lx = lf.x * W + Math.sin(t * 1.1 + lf.p) * 14;
+      const ly = lf.y * H + Math.cos(t * 1.3 + lf.p) * 7;
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(Math.sin(t * 1.2 + lf.p) * 0.35 + 0.3);
+      ctx.scale(lf.s, lf.s);
+      ctx.fillStyle = '#8BC34A';
+      ctx.beginPath(); ctx.ellipse(0, 0, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#558B2F'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function drawLocationProps(W, H, t) {
+    const rx = W * 0.74, ry = H * 0.70;
+
+    if (scene.location === 'honey') {
+      // Stump + Honey Barrel
+      ctx.fillStyle = '#6B472A'; rr(rx - 32, ry + 12, 64, 38, 8); ctx.fill();
+      ctx.fillStyle = '#8C5F3C'; ctx.beginPath(); ctx.ellipse(rx, ry + 12, 32, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#E5A932'; rr(rx - 22, ry - 36, 44, 48, 12); ctx.fill();
+      ctx.fillStyle = '#CE9220'; rr(rx + 2, ry - 36, 20, 48, 10); ctx.fill();
+      ctx.strokeStyle = '#6B472A'; ctx.lineWidth = 2.5; rr(rx - 22, ry - 36, 44, 48, 12); ctx.stroke();
+      ctx.fillStyle = '#2D5A3D'; rr(rx - 18, ry - 46, 36, 10, 4); ctx.fill();
+      ctx.fillStyle = '#FFFDF8'; rr(rx - 14, ry - 18, 28, 15, 4); ctx.fill();
+      ctx.fillStyle = '#6B472A'; ctx.font = '800 9px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('МЁД', rx, ry - 8);
+    }
+
+    if (scene.location === 'badge') {
+      // Sparkle stars around badge showcase
+      const pts = [[rx - 20, ry - 52], [rx + 28, ry - 26], [rx - 34, ry + 4]];
+      pts.forEach(([sx, sy], i) => {
+        const sc = 0.7 + 0.35 * Math.sin(t * 3.5 + i * 1.6);
+        ctx.save(); ctx.translate(sx, sy); ctx.scale(sc, sc);
+        ctx.fillStyle = '#E5A932';
+        ctx.beginPath();
+        ctx.moveTo(0, -10); ctx.lineTo(3, -3); ctx.lineTo(10, 0); ctx.lineTo(3, 3);
+        ctx.lineTo(0, 10); ctx.lineTo(-3, 3); ctx.lineTo(-10, 0); ctx.lineTo(-3, -3);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    if (scene.location === 'fork') {
+      // Wooden Signpost
+      ctx.fillStyle = '#6B472A'; rr(rx - 6, ry - 72, 12, 112, 4); ctx.fill();
+      ctx.fillStyle = scene.trail === 1 ? '#E5A932' : '#8C6239';
+      rr(rx - 66, ry - 62, 116, 24, 5); ctx.fill();
+      ctx.fillStyle = scene.trail === 1 ? '#2B2118' : '#F3EFE6';
+      ctx.font = '800 10.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('1: Ягодная тропа', rx - 8, ry - 46);
+      ctx.fillStyle = scene.trail === 2 ? '#2D5A3D' : '#8C6239';
+      rr(rx - 48, ry - 30, 116, 24, 5); ctx.fill();
+      ctx.fillStyle = '#FFFDF8'; ctx.fillText('2: Лесная тропа', rx + 10, ry - 14);
+      if (scene.trail === 1) {
+        // Berry bush
+        ctx.fillStyle = '#2D5A3D'; ctx.beginPath(); ctx.arc(rx + 42, ry + 26, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#BE4235';
+        [[36, 20], [47, 24], [41, 31]].forEach(([bx, by]) => {
+          ctx.beginPath(); ctx.arc(rx + bx, ry + by, 4, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+    }
+
+    if (scene.location === 'owl') {
+      // Branch & Flat Wise Owl
+      ctx.strokeStyle = '#6B472A'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(rx - 54, ry - 48); ctx.quadraticCurveTo(rx, ry - 56, W + 10, ry - 64); ctx.stroke();
+      const ox = rx + 6, oy = ry - 80;
+      ctx.fillStyle = '#7A5C48'; ctx.beginPath(); ctx.ellipse(ox, oy, 23, 28, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#E8D8C3'; ctx.beginPath(); ctx.ellipse(ox, oy + 8, 14, 16, 0, 0, Math.PI * 2); ctx.fill();
+      const blink = Math.sin(t * 2.1) > 0.94;
+      ctx.fillStyle = '#E5A932';
+      ctx.beginPath(); ctx.arc(ox - 8.5, oy - 7, 6.5, 0, Math.PI * 2); ctx.arc(ox + 8.5, oy - 7, 6.5, 0, Math.PI * 2); ctx.fill();
+      if (!blink) {
+        ctx.fillStyle = '#1E293B';
+        ctx.beginPath(); ctx.arc(ox - 8.5, oy - 7, 3.2, 0, Math.PI * 2); ctx.arc(ox + 8.5, oy - 7, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#E5A932';
+      ctx.beginPath(); ctx.moveTo(ox - 4, oy - 1); ctx.lineTo(ox + 4, oy - 1); ctx.lineTo(ox, oy + 6); ctx.closePath(); ctx.fill();
+      if (scene.owlRewarded) {
+        ctx.fillStyle = '#FDF3D7'; rr(ox - 68, oy - 14, 38, 24, 8); ctx.fill();
+        ctx.strokeStyle = '#E5A932'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#2D5A3D'; ctx.font = '800 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('+10', ox - 49, oy + 2);
+      }
+    }
+
+    if (scene.location === 'glade') {
+      // Two Woven Baskets
+      [-40, 32].forEach((dx, i) => {
+        const bx = rx + dx, by = ry - 2;
+        ctx.strokeStyle = '#6B472A'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(bx, by, 21, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = '#D99B43'; rr(bx - 25, by, 50, 32, 8); ctx.fill();
+        ctx.fillStyle = '#C4842E'; rr(bx - 25, by + 16, 50, 16, 6); ctx.fill();
+        // Animated berry hop
+        const hop = Math.abs(Math.sin(t * 3 + i)) * 6;
+        ctx.fillStyle = '#BE4235'; ctx.beginPath(); ctx.arc(bx, by - 4 - hop, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2B2118'; ctx.font = '800 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(String(scene.gladePerBasket), bx, by + 22);
+      });
+      ctx.fillStyle = '#2D5A3D'; rr(rx - 52, ry - 46, 96, 22, 8); ctx.fill();
+      ctx.fillStyle = '#FDF3D7'; ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`Остаток: ${scene.gladeRem}`, rx - 4, ry - 31);
+    }
+
+    if (scene.location === 'expert') {
+      const ok2 = scene.expertOpt === 'both' || scene.expertOpt === 'two';
+      const ok3 = scene.expertOpt === 'both' || scene.expertOpt === 'three';
+      [{ y: ry - 52, label: '2 корзинки', ok: ok2 }, { y: ry - 8, label: '3 корзинки', ok: ok3 }].forEach(it => {
+        ctx.fillStyle = it.ok ? '#2D5A3D' : '#6B472A';
+        ctx.strokeStyle = it.ok ? '#E5A932' : '#9C7B5C';
+        ctx.lineWidth = 2; rr(rx - 66, it.y, 132, 32, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFDF8'; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(it.label, rx - 54, it.y + 20);
+        ctx.textAlign = 'right'; ctx.fillStyle = it.ok ? '#E5A932' : '#E8C5BE';
+        ctx.fillText(it.ok ? 'Да' : 'Нет', rx + 54, it.y + 20);
+      });
+    }
+
+    if (scene.location === 'rest') {
+      // Cozy Campfire
+      ctx.fillStyle = '#6B472A'; rr(rx - 22, ry + 20, 44, 8, 4); ctx.fill();
+      const fl = Math.sin(t * 9) * 3;
+      ctx.fillStyle = '#E06B2E';
+      ctx.beginPath(); ctx.moveTo(rx, ry - 18 + fl); ctx.quadraticCurveTo(rx + 20, ry + 6, rx, ry + 22); ctx.quadraticCurveTo(rx - 20, ry + 6, rx, ry - 18 + fl); ctx.fill();
+      ctx.fillStyle = '#E5A932';
+      ctx.beginPath(); ctx.moveTo(rx, ry - 4 + fl * 0.5); ctx.quadraticCurveTo(rx + 9, ry + 10, rx, ry + 20); ctx.quadraticCurveTo(rx - 9, ry + 10, rx, ry - 4 + fl * 0.5); ctx.fill();
+    }
+  }
+
+  function drawFlatBear(W, H, t) {
+    const scale = Math.min(W / 540, H / 370);
+    const stepX = scene.location === 'fork' ? Math.sin(t * 3.5) * 6 : 0;
+    const baseX = W * 0.36 + stepX;
+    const baseY = H * 0.77;
+    const breathe = Math.sin(t * 2.4) * 2.2;
+    const bounce = scene.bounceT > 0 ? -Math.sin(scene.bounceT * Math.PI) * 16 : 0;
+    const errShake = scene.mood === 'error' ? Math.sin(t * 18) * 3 : 0;
+
+    ctx.save();
+    ctx.translate(baseX + errShake, baseY + breathe + bounce);
+    ctx.scale(scale, scale);
+
+    // Flat Ground Shadow
+    ctx.fillStyle = 'rgba(29, 42, 34, 0.22)';
+    ctx.beginPath(); ctx.ellipse(0, 38, 76, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 1. Teal-Emerald Hiking Backpack (Flat Cel-Shaded)
+    ctx.fillStyle = '#1B6B68'; ctx.strokeStyle = '#134E4C'; ctx.lineWidth = 3;
+    rr(-104, -112, 76, 138, 26); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#258580'; rr(-98, -108, 62, 34, 16); ctx.fill(); // top flap
+    ctx.fillStyle = '#134E4C'; rr(-110, -44, 38, 56, 14); ctx.fill(); // side pocket
+    ctx.strokeStyle = '#333E3E'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(-98, -74); ctx.lineTo(-42, -74); ctx.moveTo(-98, -52); ctx.lineTo(-42, -52); ctx.stroke();
+    ctx.fillStyle = '#98A6A6'; rr(-74, -79, 10, 10, 2); ctx.fill(); rr(-74, -57, 10, 10, 2); ctx.fill();
+
+    // 2. Bear Torso & Belly
+    ctx.fillStyle = '#B9662C';
+    ctx.beginPath(); ctx.ellipse(-4, -18, 62, 72, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#9A4F1E'; // flat side shadow
+    ctx.beginPath(); ctx.ellipse(-40, -14, 24, 58, 0.15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#F0C696'; // light belly
+    ctx.beginPath(); ctx.ellipse(6, -8, 36, 52, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 3. Articulated Right Arm (waving / victory / honey)
+    const waveA = (scene.mood === 'wave' || scene.mood === 'happy') ? Math.sin(t * 6.5) * 0.24 : Math.sin(t * 1.8) * 0.05;
+    ctx.save(); ctx.translate(44, -46); ctx.rotate(waveA);
+    ctx.strokeStyle = '#B9662C'; ctx.lineWidth = 28; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(36, -12, 46, -54); ctx.stroke();
+    ctx.fillStyle = '#D98A47'; ctx.beginPath(); ctx.arc(48, -58, 16, 0, Math.PI * 2); ctx.fill();
+    [[-12, -16], [-1, -20], [10, -16], [17, -7]].forEach(([fx, fy]) => {
+      ctx.beginPath(); ctx.arc(48 + fx, -58 + fy, 5, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+
+    // 4. Backpack Straps & Chest Buckle
+    ctx.strokeStyle = '#1B6B68'; ctx.lineWidth = 15; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-46, -86); ctx.quadraticCurveTo(-54, -26, -44, 30);
+    ctx.moveTo(28, -86); ctx.quadraticCurveTo(40, -26, 36, 30); ctx.stroke();
+    ctx.strokeStyle = '#333E3E'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(-46, -48); ctx.lineTo(35, -48); ctx.stroke();
+    ctx.fillStyle = '#333E3E'; ctx.strokeStyle = '#98A6A6'; ctx.lineWidth = 2;
+    rr(-15, -55, 24, 14, 3); ctx.fill(); ctx.stroke();
+
+    // 5. Rounded Ears
+    ctx.fillStyle = '#B9662C'; ctx.beginPath(); ctx.arc(-44, -158, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#F0C696'; ctx.beginPath(); ctx.arc(-44, -158, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#9A4F1E'; ctx.beginPath(); ctx.arc(24, -172, 18, 0, Math.PI * 2); ctx.fill();
+
+    // 6. Head, Fluffy Cheeks & Snout
+    ctx.fillStyle = '#B9662C'; ctx.beginPath(); ctx.ellipse(2, -130, 48, 44, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#D98A47'; ctx.beginPath(); ctx.ellipse(-28, -118, 16, 13, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#F0C696'; ctx.beginPath(); ctx.ellipse(23, -118, 25, 19, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3B2010'; ctx.beginPath(); ctx.ellipse(34, -128, 9.5, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#875C42'; ctx.beginPath(); ctx.ellipse(32, -130, 3, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 7. Expressive Blinking Eyes with Tracking Pupils
+    const isBlink = Math.sin(t * 1.55) > 0.96;
+    const lookX = scene.location === 'badge' ? 0.5 : 2.2;
+    const lookY = scene.location === 'badge' ? 2.5 : (scene.location === 'owl' ? -2.0 : 0.5);
+    if (scene.mood === 'sleepy' || isBlink) {
+      ctx.strokeStyle = '#2B160A'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(-1, -140, 7, 0.2, Math.PI - 0.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(24, -143, 6.5, 0.2, Math.PI - 0.2); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#FFFDF8';
+      ctx.beginPath(); ctx.ellipse(-1, -140, 8, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(24, -143, 7, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2B2118';
+      ctx.beginPath(); ctx.arc(-1 + lookX, -140 + lookY, 4.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(24 + lookX, -143 + lookY, 4.0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFDF8';
+      ctx.beginPath(); ctx.arc(-2.5 + lookX, -142 + lookY, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(22.5 + lookX, -145 + lookY, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Eyebrows & Mouth
+    ctx.strokeStyle = '#6B3410'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (scene.mood === 'error') {
+      ctx.moveTo(-10, -150); ctx.lineTo(6, -155); ctx.moveTo(16, -157); ctx.lineTo(32, -152);
+    } else if (scene.mood === 'happy') {
+      ctx.moveTo(-11, -156); ctx.quadraticCurveTo(-1, -162, 7, -155);
+      ctx.moveTo(16, -159); ctx.quadraticCurveTo(25, -164, 32, -158);
+    } else {
+      ctx.moveTo(-11, -153); ctx.quadraticCurveTo(-1, -158, 7, -153);
+      ctx.moveTo(16, -156); ctx.quadraticCurveTo(25, -160, 32, -155);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#4A240D'; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    if (scene.mood === 'happy') {
+      ctx.fillStyle = '#7C2D12';
+      ctx.moveTo(8, -110); ctx.quadraticCurveTo(22, -96, 35, -112); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (scene.mood === 'error') {
+      ctx.moveTo(11, -106); ctx.quadraticCurveTo(21, -113, 31, -106); ctx.stroke();
+    } else {
+      ctx.moveTo(10, -110); ctx.quadraticCurveTo(22, -101, 34, -111); ctx.stroke();
+    }
+
+    // 8. Dark Navy Baseball Cap (Flat Cel-Shaded)
+    ctx.save(); ctx.translate(-2, -166); ctx.rotate(-0.18);
+    ctx.fillStyle = '#233B5D'; ctx.strokeStyle = '#122035'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-42, 6); ctx.bezierCurveTo(-40, -36, 36, -38, 42, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#192C47'; // flat cap shadow panel
+    ctx.beginPath(); ctx.moveTo(-42, 6); ctx.bezierCurveTo(-40, -28, -4, -34, 0, 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#122035'; ctx.beginPath(); ctx.arc(-2, -28, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#192C47';
+    ctx.beginPath(); ctx.moveTo(-24, 4); ctx.quadraticCurveTo(32, -14, 72, 2); ctx.quadraticCurveTo(48, 16, -12, 11); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // 9. Swinging Wooden Medallion on Gold Ring
+    const swing = Math.sin(t * 2.2) * 0.09;
+    ctx.save();
+    ctx.translate(36, -41);
+    ctx.rotate(swing);
+    ctx.strokeStyle = '#E5A932'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#E9BA73'; ctx.strokeStyle = '#C99348'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 31, 29, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Subtle wood grain lines
+    ctx.strokeStyle = '#D9A65B'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-20, 22); ctx.lineTo(20, 22); ctx.moveTo(-22, 39); ctx.lineTo(22, 39); ctx.stroke();
+    ctx.fillStyle = '#5C3716'; ctx.textAlign = 'center';
+    if (scene.badge2) {
+      ctx.font = '900 13.5px ui-monospace, monospace'; ctx.fillText(scene.badge1, 0, 29);
+      ctx.font = '800 12px ui-monospace, monospace'; ctx.fillText(scene.badge2, 0, 45);
+    } else {
+      ctx.font = '900 15.5px ui-monospace, monospace'; ctx.fillText(scene.badge1, 0, 36);
+    }
+    ctx.restore();
+
+    // 10. Left Arm holding medallion
+    ctx.strokeStyle = '#B9662C'; ctx.lineWidth = 25; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-46, -34); ctx.quadraticCurveTo(-38, 18, 12, 12); ctx.stroke();
+    ctx.fillStyle = '#D98A47'; ctx.beginPath(); ctx.ellipse(18, 12, 14, 11, 0, 0, Math.PI * 2); ctx.fill();
+
+    if (scene.mood === 'error') {
+      ctx.fillStyle = '#BE4235'; ctx.beginPath(); ctx.arc(64, -158, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFDF8'; ctx.font = '800 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', 64, -152);
+    }
+
+    ctx.restore();
+  }
+
+  function drawConfetti() {
+    scene.confetti.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.rot += p.vrot; p.life -= 0.012;
+      if (p.life <= 0) return;
+      ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+      ctx.restore();
+    });
+    scene.confetti = scene.confetti.filter(p => p.life > 0);
+  }
+
+  let lastTs = 0;
+  function animateLoop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+    lastTs = ts;
+    const t = ts / 1000;
+    if (scene.bounceT > 0) scene.bounceT = Math.max(0, scene.bounceT - dt * 2.1);
+    scene.energy += (scene.targetEnergy - scene.energy) * Math.min(1, dt * 6);
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      drawFlatForestBg(rect.width, rect.height, t);
+      drawLocationProps(rect.width, rect.height, t);
+      drawFlatBear(rect.width, rect.height, t);
+      if (scene.confetti.length) drawConfetti();
+    }
+    requestAnimationFrame(animateLoop);
+  }
+
+  /* =====================================================================
+     4. PROGRESSIVE UNLOCKING & CHAPTER PARSER
+     ===================================================================== */
+  const CODE_KEY = 'hv-flat-code-';
+  const SOLVED_KEY = 'hv-flat-solved';
+  let solvedSet = new Set();
+  try {
+    const arr = JSON.parse(localStorage.getItem(SOLVED_KEY) || '[]');
+    if (Array.isArray(arr)) solvedSet = new Set(arr);
+  } catch {}
+
+  let teacherMode = false;
+  let currentTaskId = 1;
+  let activeChapters = [];
+  let chapterTimer = null;
+
+  function isTaskUnlocked(id) {
+    if (teacherMode || solvedSet.has(id)) return true;
+    if (id === 1) return true;
+    if (id === 2) return solvedSet.has(1);
+    if (id === 3) return solvedSet.has(2);
+    if (id === 4) return solvedSet.has(3);
+    if (id === 5) return solvedSet.has(4);
+    if (id === 6 || id === 7) return solvedSet.has(1) && solvedSet.has(2) && solvedSet.has(3) && solvedSet.has(4);
+    if (id === 8) return solvedSet.has(5) && (solvedSet.has(6) || solvedSet.has(7));
+    if (id === 9) return solvedSet.has(8);
+    return false;
+  }
+
+  function normalizeLines(str) {
+    const lines = String(str || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').map(l => l.replace(/[ \t]+$/g, ''));
+    while (lines.length && lines[lines.length - 1] === '') lines.pop();
+    return lines;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function copyToClipboard(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch {}
+    ta.remove();
+  }
+
+  function buildChaptersFromStdout(taskId, lines) {
+    const chapters = [];
+    let name = 'Мишка', energy = 50, berries = 0, badge1 = '?', badge2 = '', badgeHud = '—';
+
+    if (taskId === 1) {
+      const m0 = (lines[0] || '').match(/^Привет, (.+)$/);
+      const m1 = (lines[1] || '').match(/^Запас сил: (\d+)$/);
+      if (m0) name = m0[1]; if (m1) energy = Number(m1[1]);
+      chapters.push({ label: 'Завтрак', location: 'honey', mood: 'wave', name, energy, berries: 0, badge1, badge2, badgeHud, speech: `Привет! Я ${name}. Позавтракал мёдом — запас сил: ${energy}!` });
+    } else if (taskId === 2) {
+      badge1 = lines[1] || '?'; badge2 = lines[2] || ''; badgeHud = badge2 ? `${badge1} ${badge2}` : badge1;
+      chapters.push({ label: 'Значок', location: 'badge', mood: 'happy', name, energy, berries: 0, badge1, badge2, badgeHud, speech: `Готово! На деревянном значке появилось: ${badgeHud}.` });
+    } else if (taskId === 3) {
+      const m0 = (lines[0] || '').match(/^Осталось сил: (\d+)$/);
+      const m1 = (lines[1] || '').match(/^Собрано ягод: (\d+)$/);
+      if (m0) energy = Number(m0[1]); if (m1) berries = Number(m1[1]);
+      const trail = berries > 0 ? 1 : 2;
+      chapters.push({ label: 'Развилка', location: 'fork', mood: trail === 1 ? 'happy' : 'idle', name, energy, berries, trail, badge1, badge2, badgeHud, speech: trail === 1 ? `Ягодная тропа! Осталось сил: ${energy}, собрано ягод: ${berries}.` : `Лесная тропа! Осталось сил: ${energy}.` });
+    } else if (taskId === 4) {
+      const rewarded = lines[0] === 'Сова угостила мишку!';
+      const mE = (lines[rewarded ? 1 : 0] || '').match(/^Запас сил: (\d+)$/);
+      if (mE) energy = Number(mE[1]);
+      chapters.push({ label: 'Сова', location: 'owl', mood: rewarded ? 'happy' : 'idle', name, energy, berries, owlRewarded: rewarded, badge1, badge2, badgeHud, speech: rewarded ? `Сова угостила меня! Запас сил: ${energy}.` : `Добрался до Ягодной поляны! Запас сил: ${energy}.` });
+    } else if (taskId === 5) {
+      const m0 = (lines[0] || '').match(/^Всего ягод: (\d+)$/);
+      const m1 = (lines[1] || '').match(/^Ягод в каждой корзинке: (\d+)$/);
+      const m2 = (lines[2] || '').match(/^Осталось ягод: (\d+)$/);
+      berries = m0 ? Number(m0[1]) : 0;
+      const per = m1 ? Number(m1[1]) : 0, rem = m2 ? Number(m2[1]) : 0;
+      chapters.push({ label: 'Поляна', location: 'glade', mood: 'happy', name, energy, berries, gladePerBasket: per, gladeRem: rem, badge1, badge2, badgeHud, speech: `Всего ${berries} ягод: по ${per} в каждой корзинке, остаток: ${rem}.` });
+    } else if (taskId === 8) {
+      const l0 = lines[0] || '';
+      const m1 = (lines[1] || '').match(/^Итоговый запас сил: (\d+)$/);
+      if (m1) energy = Number(m1[1]);
+      let opt = 'none';
+      if (l0.includes('оба')) opt = 'both'; else if (l0.includes('две')) opt = 'two'; else if (l0.includes('три')) opt = 'three';
+      chapters.push({ label: 'Пикник', location: 'expert', mood: opt === 'none' ? 'idle' : 'happy', name, energy, berries, expertOpt: opt, badge1, badge2, badgeHud, speech: `${l0} Итоговый запас сил: ${energy}.` });
+    } else {
+      let i = 0;
+      const mN = (lines[i++] || '').match(/^Привет, (.+)$/); if (mN) name = mN[1];
+      const mE1 = (lines[i++] || '').match(/^Запас сил: (\d+)$/); if (mE1) energy = Number(mE1[1]);
+      chapters.push({ label: '1. Завтрак', location: 'honey', mood: 'wave', name, energy, berries: 0, badge1, badge2, badgeHud, speech: `Привет! Я ${name}, запас сил после завтрака: ${energy}.` });
+
+      const mB = (lines[i++] || '').match(/^Значок: (.{2})-(\d+)$/u);
+      if (mB) { badge1 = mB[1]; badge2 = mB[2]; badgeHud = `${badge1}-${badge2}`; }
+      chapters.push({ label: '2. Значок', location: 'badge', mood: 'happy', name, energy, berries: 0, badge1, badge2, badgeHud, speech: `Значок путешественника готов: ${badgeHud}!` });
+
+      const mE2 = (lines[i++] || '').match(/^Осталось сил: (\d+)$/); if (mE2) energy = Number(mE2[1]);
+      const mB1 = (lines[i++] || '').match(/^Собрано ягод: (\d+)$/); if (mB1) berries = Number(mB1[1]);
+      chapters.push({ label: '3. Развилка', location: 'fork', mood: berries > 0 ? 'happy' : 'idle', name, energy, berries, trail: berries > 0 ? 1 : 2, badge1, badge2, badgeHud, speech: `После развилки сил: ${energy}, собрано ягод: ${berries}.` });
+
+      let owlRewarded = false;
+      if (lines[i] === 'Сова угостила мишку!') { owlRewarded = true; i++; }
+      const mE3 = (lines[i++] || '').match(/^Запас сил: (\d+)$/); if (mE3) energy = Number(mE3[1]);
+      i++;
+      chapters.push({ label: '4. Сова', location: 'owl', mood: owlRewarded ? 'happy' : 'idle', name, energy, berries, owlRewarded, badge1, badge2, badgeHud, speech: owlRewarded ? `Сова угостила меня! Запас сил: ${energy}.` : `Добрался до Ягодной поляны! Сил: ${energy}.` });
+
+      if (taskId >= 7) {
+        const mT = (lines[i++] || '').match(/^Всего ягод: (\d+)$/); if (mT) berries = Number(mT[1]);
+        const mP = (lines[i++] || '').match(/^Ягод в каждой корзинке: (\d+)$/); const per = mP ? Number(mP[1]) : 0;
+        const mR = (lines[i++] || '').match(/^Осталось ягод: (\d+)$/); const rem = mR ? Number(mR[1]) : 0;
+        chapters.push({ label: '5. Поляна', location: 'glade', mood: 'happy', name, energy, berries, gladePerBasket: per, gladeRem: rem, badge1, badge2, badgeHud, speech: `Всего ${berries} ягод: по ${per} в корзинке, остаток ${rem}.` });
+      }
+      if (taskId === 9) {
+        const lOpt = lines[i++] || '';
+        const mF = (lines[i++] || '').match(/^Итоговый запас сил: (\d+)$/); if (mF) energy = Number(mF[1]);
+        const lEnd = lines[i++] || '';
+        let opt = 'none';
+        if (lOpt.includes('оба')) opt = 'both'; else if (lOpt.includes('две')) opt = 'two'; else if (lOpt.includes('три')) opt = 'three';
+        chapters.push({ label: '6. Пикник', location: 'expert', mood: 'happy', name, energy, berries, expertOpt: opt, badge1, badge2, badgeHud, speech: `${lOpt} Итоговый запас сил: ${energy}.` });
+        const lvlUp = lEnd === 'Переходим на новый уровень!';
+        chapters.push({ label: 'Финал', location: lvlUp ? 'levelup' : 'rest', mood: lvlUp ? 'happy' : 'sleepy', name, energy, berries, badge1, badge2, badgeHud, celebrate: lvlUp, speech: lvlUp ? `Ура, ${name}! Переходим на новый уровень!` : `${name}, пора немного отдохнуть у костра!` });
+      }
+    }
+    return chapters;
+  }
+
+  /* =====================================================================
+     5. UI & INTERACTIONS
+     ===================================================================== */
+  const els = {
+    headerProgressText: document.getElementById('header-progress-text'),
+    headerProgressFill: document.getElementById('header-progress-fill'),
+    btnTeacher: document.getElementById('btn-teacher'),
+    navClasswork: document.getElementById('nav-classwork'),
+    navAssembly: document.getElementById('nav-assembly'),
+    navExpert: document.getElementById('nav-expert'),
+    taskKicker: document.getElementById('task-kicker'),
+    taskTitle: document.getElementById('task-title'),
+    dynamicCallout: document.getElementById('dynamic-callout'),
+    dynamicCalloutBody: document.getElementById('dynamic-callout-body'),
+    briefBody: document.getElementById('brief-body'),
+    editor: document.getElementById('code-editor'),
+    lineNumbers: document.getElementById('line-numbers'),
+    activeLineHl: document.getElementById('active-line-hl'),
+    btnResetCode: document.getElementById('btn-reset-code'),
+    btnRunTests: document.getElementById('btn-run-tests'),
+    testsSummarySlot: document.getElementById('tests-summary-slot'),
+    testsErrorSlot: document.getElementById('tests-error-slot'),
+    testsList: document.getElementById('tests-list'),
+    hudName: document.getElementById('hud-name'),
+    hudBadge: document.getElementById('hud-badge'),
+    hudEnergy: document.getElementById('hud-energy'),
+    hudEnergyBar: document.getElementById('hud-energy-bar'),
+    hudBerries: document.getElementById('hud-berries'),
+    stageSpeech: document.getElementById('stage-speech'),
+    speechText: document.getElementById('speech-text'),
+    stepper: document.getElementById('stepper'),
+    stepperList: document.getElementById('stepper-list'),
+    btnReplay: document.getElementById('btn-replay'),
+    lmsBanner: document.getElementById('lms-banner'),
+    btnCopyLms: document.getElementById('btn-copy-lms'),
+    copyLmsLabel: document.getElementById('copy-lms-label'),
+    btnNextTask: document.getElementById('btn-next-task'),
+    toast: document.getElementById('toast')
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2600);
+  }
+
+  function updateEditorMetrics() {
+    const val = els.editor.value;
+    const count = Math.max(1, val.split('\n').length);
+    els.lineNumbers.innerHTML = Array.from({ length: count }, (_, i) => i + 1).join('<br>');
+    const pos = els.editor.selectionStart || 0;
+    const lineIdx = val.slice(0, pos).split('\n').length - 1;
+    els.activeLineHl.style.top = `${12 + lineIdx * 21 - els.editor.scrollTop}px`;
+  }
+
+  els.editor.addEventListener('input', () => {
+    updateEditorMetrics();
+    try { localStorage.setItem(CODE_KEY + currentTaskId, els.editor.value); } catch {}
+  });
+  els.editor.addEventListener('click', updateEditorMetrics);
+  els.editor.addEventListener('keyup', updateEditorMetrics);
+  els.editor.addEventListener('scroll', () => {
+    els.lineNumbers.scrollTop = els.editor.scrollTop;
+    updateEditorMetrics();
+  });
+  els.editor.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      els.btnRunTests.click();
+      return;
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = els.editor.selectionStart, end = els.editor.selectionEnd;
+      const val = els.editor.value;
+      if (e.shiftKey) {
+        const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+        if (val.slice(lineStart, lineStart + 4) === '    ') {
+          els.editor.value = val.slice(0, lineStart) + val.slice(lineStart + 4);
+          els.editor.selectionStart = Math.max(lineStart, s - 4);
+          els.editor.selectionEnd = Math.max(lineStart, end - 4);
+        }
+      } else {
+        els.editor.value = val.slice(0, s) + '    ' + val.slice(end);
+        els.editor.selectionStart = els.editor.selectionEnd = s + 4;
+      }
+      updateEditorMetrics();
+      try { localStorage.setItem(CODE_KEY + currentTaskId, els.editor.value); } catch {}
+    }
+  });
+
+  function renderSidebar() {
+    els.navClasswork.innerHTML = '';
+    els.navAssembly.innerHTML = '';
+    els.navExpert.innerHTML = '';
+
+    TASKS.forEach(t => {
+      const solved = solvedSet.has(t.id);
+      const unlocked = isTaskUnlocked(t.id);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'task-item'
+        + (t.id === currentTaskId ? ' active' : '')
+        + (solved ? ' solved' : '')
+        + (!unlocked ? ' locked' : '');
+
+      const iconHtml = solved
+        ? '<svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
+        : (!unlocked
+          ? '<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+          : t.code);
+
+      let subText = '';
+      if (solved) subText = 'Выполнено';
+      else if (!unlocked) subText = t.unlockHint;
+      else if (t.id === 6) subText = 'Объединяет задачи 01–04';
+      else if (t.id === 7) subText = 'Включает ещё и задачу 05';
+      else subText = 'Открыта';
+
+      btn.innerHTML = `
+        <span class="task-badge-num">${iconHtml}</span>
+        <span class="task-item-body">
+          <span class="task-item-name">${escapeHtml(t.shortTitle)}</span>
+          <span class="task-item-sub">${escapeHtml(subText)}</span>
+        </span>
+      `;
+
+      btn.addEventListener('click', () => {
+        if (!unlocked) {
+          btn.classList.remove('shake');
+          void btn.offsetWidth;
+          btn.classList.add('shake');
+          showToast(`Задача «${t.shortTitle}» откроется: ${t.unlockHint.toLowerCase()}.`);
+          return;
+        }
+        selectTask(t.id);
+      });
+
+      const target = t.navGroup === 'assembly' ? els.navAssembly : (t.navGroup === 'expert' ? els.navExpert : els.navClasswork);
+      target.appendChild(btn);
+    });
+
+    els.headerProgressText.textContent = `Выполнено ${solvedSet.size} из ${TASKS.length}`;
+    els.headerProgressFill.style.width = `${Math.round((solvedSet.size / TASKS.length) * 100)}%`;
+  }
+
+  function stopChapters() {
+    if (chapterTimer) { clearInterval(chapterTimer); chapterTimer = null; }
+  }
+
+  function applyChapter(ch) {
+    scene.location = ch.location;
+    scene.mood = ch.mood || 'idle';
+    scene.name = ch.name || 'Мишка';
+    scene.badge1 = ch.badge1 ?? '?';
+    scene.badge2 = ch.badge2 ?? '';
+    scene.targetEnergy = ch.energy ?? 50;
+    scene.berries = ch.berries ?? 0;
+    if (ch.trail !== undefined) scene.trail = ch.trail;
+    if (ch.owlRewarded !== undefined) scene.owlRewarded = ch.owlRewarded;
+    if (ch.gladePerBasket !== undefined) scene.gladePerBasket = ch.gladePerBasket;
+    if (ch.gladeRem !== undefined) scene.gladeRem = ch.gladeRem;
+    if (ch.expertOpt !== undefined) scene.expertOpt = ch.expertOpt;
+    scene.bounceT = 1;
+    if (ch.celebrate) spawnConfetti();
+
+    els.hudName.textContent = scene.name;
+    els.hudBadge.textContent = ch.badgeHud || '—';
+    els.hudEnergy.textContent = Math.round(scene.targetEnergy);
+    els.hudEnergyBar.style.width = `${Math.min(100, Math.max(5, scene.targetEnergy))}%`;
+    els.hudBerries.textContent = String(scene.berries);
+    els.stageSpeech.classList.remove('err');
+    els.speechText.textContent = ch.speech;
+  }
+
+  function playChapters(chapters) {
+    stopChapters();
+    activeChapters = chapters;
+    if (!chapters.length) return;
+    let idx = 0;
+    const renderSteps = (active) => {
+      if (chapters.length <= 1) { els.stepper.hidden = true; return; }
+      els.stepper.hidden = false;
+      els.stepperList.innerHTML = '';
+      chapters.forEach((c, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'step-btn' + (i === active ? ' active' : '');
+        b.textContent = c.label;
+        b.addEventListener('click', () => { stopChapters(); applyChapter(chapters[i]); renderSteps(i); });
+        els.stepperList.appendChild(b);
+      });
+    };
+    applyChapter(chapters[0]);
+    renderSteps(0);
+    if (chapters.length > 1) {
+      chapterTimer = setInterval(() => {
+        idx++;
+        if (idx >= chapters.length) { stopChapters(); return; }
+        applyChapter(chapters[idx]);
+        renderSteps(idx);
+      }, 1500);
+    }
+  }
+
+  function selectTask(id) {
+    stopChapters();
+    currentTaskId = id;
+    const task = TASKS.find(t => t.id === id);
+
+    const groupLabel = task.navGroup === 'expert' ? 'Эксперт' : (task.navGroup === 'assembly' ? 'Сборка приключения' : 'Классная работа');
+    els.taskKicker.textContent = `${groupLabel} · Задача ${task.code}`;
+    els.taskKicker.className = 'task-kicker' + (task.navGroup === 'expert' ? ' expert' : '');
+    els.taskTitle.textContent = task.title;
+
+    // Render brief + examples with Copy buttons
+    const exHtml = task.examples.map((ex, i) => `
+      <div class="examples-grid">
+        <div class="ex-box">
+          <div class="ex-head">
+            <span class="ex-label">Ввод ${i + 1}</span>
+            <button type="button" class="ex-copy-btn" data-copy-idx="${i}">Копировать</button>
+          </div>
+          <pre>${escapeHtml(ex.input)}</pre>
+        </div>
+        <div class="ex-box">
+          <div class="ex-head"><span class="ex-label">Вывод ${i + 1}</span></div>
+          <pre>${escapeHtml(ex.output)}</pre>
+        </div>
+      </div>
+    `).join('');
+    els.briefBody.innerHTML = `${task.briefHtml}<div class="examples-wrap">${exHtml}</div>`;
+    els.briefBody.querySelectorAll('.ex-copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.copyIdx);
+        copyToClipboard(task.examples[idx].input);
+        btn.textContent = 'Скопировано';
+        setTimeout(() => { btn.textContent = 'Копировать'; }, 1600);
+      });
+    });
+
+    // Concise non-spoiler callout only for 07 if 05 isn't solved yet
+    if (id === 7 && !solvedSet.has(5)) {
+      els.dynamicCallout.hidden = false;
+      els.dynamicCalloutBody.innerHTML = `
+        <div>Эта сборка объединяет все 5 задач классной работы, включая задачу 05 «Ягодная поляна».</div>
+        <button type="button" class="callout-btn" id="jump-task-5">Перейти к задаче 05</button>
+      `;
+      document.getElementById('jump-task-5').addEventListener('click', () => selectTask(5));
+    } else {
+      els.dynamicCallout.hidden = true;
+    }
+
+    let saved = '';
+    try { saved = localStorage.getItem(CODE_KEY + id) || ''; } catch {}
+    els.editor.value = saved;
+    updateEditorMetrics();
+    renderSidebar();
+
+    els.stepper.hidden = true;
+    els.lmsBanner.hidden = !solvedSet.has(id);
+    els.btnNextTask.hidden = id >= TASKS.length;
+    els.testsSummarySlot.innerHTML = '';
+    els.testsErrorSlot.innerHTML = '';
+    els.testsList.innerHTML = '';
+
+    const locMap = { 1: 'honey', 2: 'badge', 3: 'fork', 4: 'owl', 5: 'glade', 6: 'honey', 7: 'honey', 8: 'expert', 9: 'honey' };
+    applyChapter({
+      location: locMap[id] || 'honey', mood: 'idle', name: 'Мишка', energy: 50, berries: 0, badge1: '?', badge2: '', badgeHud: '—',
+      speech: `Задача ${task.code}: «${task.shortTitle}». Напиши решение и нажми «Проверить решение».`
+    });
+  }
+
+  /* Run Tests & Animate Bear */
+  els.btnRunTests.addEventListener('click', async () => {
+    const task = TASKS.find(t => t.id === currentTaskId);
+    const code = els.editor.value;
+    els.testsSummarySlot.innerHTML = '';
+    els.testsErrorSlot.innerHTML = '';
+    els.testsList.innerHTML = '';
+
+    let passedCount = 0;
+    let firstPassLines = null;
+    let fatalError = null;
+
+    for (const test of task.tests) {
+      const res = await runCode(code, test.input);
+      if (!res.ok) {
+        if (!fatalError) fatalError = res;
+        const row = document.createElement('details');
+        row.className = 'test-row fail';
+        row.innerHTML = `
+          <summary>
+            <span class="test-row-left">${escapeHtml(test.name)}</span>
+            <span class="test-pill">Ошибка</span>
+          </summary>
+          <div class="test-row-body"><div class="hidden-note">Исправь ошибку в карточке выше и проверь снова.</div></div>
+        `;
+        els.testsList.appendChild(row);
+        continue;
+      }
+
+      const actual = normalizeLines(res.stdout);
+      const expected = test.expected;
+      const isMatch = actual.length === expected.length && actual.every((l, i) => l === expected[i]);
+      const row = document.createElement('details');
+
+      if (isMatch) {
+        passedCount++;
+        if (!firstPassLines) firstPassLines = actual;
+        row.className = 'test-row pass';
+        row.innerHTML = `
+          <summary>
+            <span class="test-row-left">${escapeHtml(test.name)}</span>
+            <span class="test-pill">Пройден</span>
+          </summary>
+          <div class="test-row-body">
+            ${test.open ? `<div class="test-input-chip">Ввод: ${escapeHtml(test.input.join(' / '))}</div>` : '<div class="hidden-note">Скрытая проверка пройдена.</div>'}
+          </div>
+        `;
+      } else {
+        row.className = 'test-row fail';
+        if (test.open) {
+          row.open = true;
+          const maxLen = Math.max(expected.length, actual.length);
+          let expHtml = '', actHtml = '';
+          for (let i = 0; i < maxLen; i++) {
+            const eL = expected[i] ?? '(нет строки)';
+            const aL = actual[i] ?? '(нет строки)';
+            const eq = expected[i] === actual[i];
+            expHtml += `<div class="diff-line ${eq ? 'ok' : 'exp'}">${escapeHtml(eL)}</div>`;
+            actHtml += `<div class="diff-line ${eq ? 'ok' : 'bad'}">${escapeHtml(aL)}</div>`;
+          }
+          row.innerHTML = `
+            <summary>
+              <span class="test-row-left">${escapeHtml(test.name)}</span>
+              <span class="test-pill">Несовпадение</span>
+            </summary>
+            <div class="test-row-body">
+              <div class="test-input-chip"><strong>Ввод:</strong> ${escapeHtml(test.input.join(' / '))}</div>
+              <div class="diff-grid">
+                <div class="diff-col"><div class="diff-col-title">Ожидалось</div>${expHtml}</div>
+                <div class="diff-col"><div class="diff-col-title">Твой вывод</div>${actHtml}</div>
+              </div>
+            </div>
+          `;
+        } else {
+          row.innerHTML = `
+            <summary>
+              <span class="test-row-left">${escapeHtml(test.name)}</span>
+              <span class="test-pill">Не пройден</span>
+            </summary>
+            <div class="test-row-body">
+              <div class="hidden-note">Скрытый тест не пройден. Перечитай условие и проверь разные варианты входных данных.</div>
+            </div>
+          `;
+        }
+      }
+      els.testsList.appendChild(row);
+    }
+
+    if (fatalError) {
+      els.testsErrorSlot.innerHTML = renderErrorCard(fatalError);
+    }
+
+    const total = task.tests.length;
+    const pct = Math.round((passedCount / total) * 100);
+    els.testsSummarySlot.innerHTML = `
+      <div class="tests-summary">
+        <div class="tests-summary-top">
+          <span>Пройдено ${passedCount} из ${total} тестов</span>
+          <span>${pct}%</span>
+        </div>
+        <div class="tests-bar"><div class="tests-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+
+    if (passedCount === total) {
+      const wasSolved = solvedSet.has(task.id);
+      solvedSet.add(task.id);
+      try { localStorage.setItem(SOLVED_KEY, JSON.stringify([...solvedSet])); } catch {}
+      renderSidebar();
+      els.lmsBanner.hidden = false;
+      els.btnNextTask.hidden = task.id >= TASKS.length;
+      spawnConfetti();
+      if (firstPassLines) playChapters(buildChaptersFromStdout(currentTaskId, firstPassLines));
+      if (!wasSolved && task.id === 4) {
+        showToast('Открылись задача 05 и обе версии «Сборки приключения»!');
+      } else if (!wasSolved) {
+        showToast(`Задача ${task.code} пройдена! Можно отправлять в LMS.`);
+      }
+    } else {
+      els.lmsBanner.hidden = true;
+      scene.mood = 'error';
+      els.stageSpeech.classList.add('err');
+      els.speechText.textContent = fatalError
+        ? 'Ой, в коде нашлась ошибка — посмотри подсказку слева!'
+        : 'Не все тесты пройдены — проверь различия в выводе слева.';
+    }
+  });
+
+  els.btnTeacher.addEventListener('click', () => {
+    teacherMode = !teacherMode;
+    els.btnTeacher.classList.toggle('active', teacherMode);
+    renderSidebar();
+    showToast(teacherMode ? 'Режим учителя включён: все задачи открыты.' : 'Режим учителя выключен.');
+  });
+
+  els.btnResetCode.addEventListener('click', () => {
+    els.editor.value = '';
+    updateEditorMetrics();
+    try { localStorage.removeItem(CODE_KEY + currentTaskId); } catch {}
+  });
+
+  els.btnReplay.addEventListener('click', () => {
+    if (activeChapters.length) playChapters(activeChapters);
+  });
+
+  els.btnCopyLms.addEventListener('click', () => {
+    copyToClipboard(els.editor.value);
+    els.copyLmsLabel.textContent = 'Скопировано! Вставляй в LMS';
+    setTimeout(() => { els.copyLmsLabel.textContent = 'Скопировать код для LMS'; }, 2200);
+  });
+
+  els.btnNextTask.addEventListener('click', () => {
+    const nextId = currentTaskId + 1;
+    if (nextId <= TASKS.length && isTaskUnlocked(nextId)) selectTask(nextId);
+  });
+
+  window.onload = () => {
+    resizeCanvas();
+    selectTask(1);
+    initEngine();
+    requestAnimationFrame(animateLoop);
+  };
+})();
+</script>
+</body>
+</html>

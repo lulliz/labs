@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Медовая долина — Приключение мишки</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-scene" aria-hidden="true">
+    <svg class="topbar-hills" viewBox="0 0 1440 80" preserveAspectRatio="none">
+      <path class="hill-back" d="M0,58 Q180,22 380,46 T780,38 T1160,50 T1440,34 L1440,80 L0,80 Z"/>
+      <g class="hill-pines">
+        <polygon points="92,66 106,30 120,66"/>
+        <polygon points="114,68 125,40 136,68"/>
+        <polygon points="310,64 322,34 334,64"/>
+        <polygon points="330,66 340,42 350,66"/>
+        <polygon points="620,62 634,26 648,62"/>
+        <polygon points="644,64 655,38 666,64"/>
+        <polygon points="940,66 953,32 966,66"/>
+        <polygon points="962,68 972,44 982,68"/>
+        <polygon points="1240,64 1254,28 1268,64"/>
+        <polygon points="1264,66 1275,40 1286,66"/>
+        <polygon points="1352,66 1363,38 1374,66"/>
+      </g>
+      <path class="hill-front" d="M0,68 Q260,48 540,64 T1080,58 T1440,64 L1440,80 L0,80 Z"/>
+    </svg>
+    <span class="topbar-sparkle s1"></span>
+    <span class="topbar-sparkle s2"></span>
+    <span class="topbar-sparkle s3"></span>
+  </div>
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <img src="assets/favicon.png" alt="">
+      </div>
+      <div>
+        <div class="brand-title-row">
+          <h1>Медовая долина</h1>
+          <span class="brand-badge">Python-квест</span>
+        </div>
+        <p>Помоги мишке пройти путь и проверь решение перед отправкой в LMS</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="header-progress" aria-live="polite">
+        <svg class="ico ico-sm progress-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span id="header-progress-text">Выполнено 0 из 9</span>
+        <div class="header-progress-track" aria-hidden="true">
+          <div class="header-progress-fill" id="header-progress-fill"></div>
+        </div>
+      </div>
+      <div class="status-pill" id="engine-status" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="engine-status-text">Подготовка лесной мастерской...</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="app-shell">
+  <!-- LEFT SIDEBAR -->
+  <aside class="panel sidebar" aria-label="Карта маршрута">
+    <div class="sidebar-head">
+      <span class="sidebar-title">
+        <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        Карта маршрута
+      </span>
+    </div>
+
+    <div class="nav-section-label">Классная работа</div>
+    <div class="task-list" id="nav-classwork"></div>
+
+    <div class="linked-group">
+      <div class="linked-group-head">
+        <span class="linked-group-title">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          Сборка приключения
+        </span>
+      </div>
+      <div class="task-list" id="nav-assembly"></div>
+    </div>
+
+    <div class="nav-section-label">Эксперт</div>
+    <div class="task-list" id="nav-expert"></div>
+
+    <div class="sidebar-footer">
+      <button type="button" class="sidebar-reset-btn" id="btn-reset-progress" title="Очистить прогресс и сохранённые решения">
+        <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        <span id="reset-progress-label">Сбросить прогресс</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- CENTER: Brief, Editor & Verification Workspace -->
+  <section class="panel workspace-panel" aria-label="Редактор и проверка">
+    <div class="task-header">
+      <div>
+        <div class="task-kicker" id="task-kicker">Классная работа · Задача 01</div>
+        <h2 class="task-title" id="task-title">Начало приключения</h2>
+      </div>
+    </div>
+
+    <div class="callout" id="dynamic-callout" hidden>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <div class="callout-body" id="dynamic-callout-body"></div>
+    </div>
+
+    <details class="brief" id="task-brief" open>
+      <summary>
+        <span class="brief-summary-label">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Условие задачи и примеры
+        </span>
+      </summary>
+      <div class="brief-body" id="brief-body"></div>
+    </details>
+
+    <div class="editor-shell">
+      <div class="editor-bar">
+        <div class="editor-bar-left">
+          <div class="editor-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <span>solution.py</span>
+        </div>
+        <div class="editor-bar-right">
+          <span class="shortcut-hint" id="shortcut-hint">Ctrl+Enter — проверить</span>
+          <button type="button" class="editor-reset-btn" id="btn-reset-code">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span id="reset-code-label">Очистить</span>
+          </button>
+        </div>
+      </div>
+      <div class="editor-body" id="editor-body">
+        <div class="line-numbers" id="line-numbers" aria-hidden="true">1</div>
+        <div class="editor-area-wrap">
+          <div class="active-line-hl" id="active-line-hl" aria-hidden="true"></div>
+          <textarea
+            id="code-editor"
+            aria-label="Редактор Python-кода"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            placeholder="# Напиши своё решение на Python здесь..."
+          ></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="run-bar">
+      <button type="button" class="btn-check" id="btn-run-tests">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span id="btn-run-label">Проверить решение</span>
+      </button>
+    </div>
+
+    <div class="output-tabs" role="tablist" aria-label="Режим проверки">
+      <button type="button" class="tab-btn active" id="tab-tests" role="tab" aria-selected="true" aria-controls="panel-tests">
+        <span>Тесты</span>
+        <span class="tab-badge" id="tab-tests-badge" hidden>0/0</span>
+      </button>
+      <button type="button" class="tab-btn" id="tab-custom" role="tab" aria-selected="false" aria-controls="panel-custom">
+        <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        <span>Свой запуск</span>
+      </button>
+    </div>
+
+    <div class="tab-panel" id="panel-tests" role="tabpanel" aria-labelledby="tab-tests">
+      <div class="empty-tests-hint" id="empty-tests-hint">
+        Напиши решение в редакторе и нажми «Проверить решение» — здесь появятся результаты всех проверок.
+      </div>
+      <div id="tests-summary-slot"></div>
+      <div id="tests-error-slot"></div>
+      <div class="tests-list" id="tests-list"></div>
+    </div>
+
+    <div class="tab-panel" id="panel-custom" role="tabpanel" aria-labelledby="tab-custom" hidden>
+      <div class="custom-run-panel">
+        <div class="custom-run-head">
+          <label for="custom-input" class="custom-run-label">Входные данные (по одной строке на каждый <code>input()</code>)</label>
+          <button type="button" class="btn-custom-exec" id="btn-run-custom">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span id="btn-custom-label">Запустить</span>
+          </button>
+        </div>
+        <textarea
+          id="custom-input"
+          class="custom-input"
+          rows="4"
+          spellcheck="false"
+          placeholder="Например:&#10;Миша&#10;3"
+        ></textarea>
+        <div id="custom-output-slot"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: Animated Illustrated Bear Stage -->
+  <section class="panel stage-panel" aria-label="Сцена приключения">
+    <div class="stage-shell" id="stage-shell">
+      <canvas id="game-canvas" role="img" aria-label="Анимированная иллюстрация приключения мишки в Медовой долине">
+        Ваш браузер не поддерживает Canvas.
+      </canvas>
+    </div>
+
+    <div class="stage-speech" id="stage-speech" aria-live="polite">
+      <div class="speech-icon" aria-hidden="true">
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <span id="speech-text">Привет! Напиши решение слева и нажми «Проверить решение».</span>
+    </div>
+
+    <div class="canvas-hud" aria-label="Показатели мишки">
+      <div class="hud-chip">
+        <div class="hud-chip-lbl">Мишка</div>
+        <div class="hud-chip-val" id="hud-name">Мишка</div>
+      </div>
+      <div class="hud-chip wood">
+        <div class="hud-chip-lbl">Значок</div>
+        <div class="hud-chip-val" id="hud-badge">—</div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-chip-lbl">Запас сил</div>
+        <div class="hud-chip-val" id="hud-energy">50</div>
+        <div class="energy-track" aria-hidden="true"><div class="energy-fill" id="hud-energy-bar"></div></div>
+      </div>
+      <div class="hud-chip">
+        <div class="hud-chip-lbl">Ягоды</div>
+        <div class="hud-chip-val" id="hud-berries">0</div>
+      </div>
+    </div>
+
+    <div class="stepper" id="stepper" hidden>
+      <div class="stepper-top">
+        <span id="stepper-title">Главы приключения</span>
+        <button type="button" class="step-btn" id="btn-replay">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Повторить
+        </button>
+      </div>
+      <div class="stepper-list" id="stepper-list"></div>
+    </div>
+
+    <div class="lms-banner" id="lms-banner" hidden>
+      <div class="lms-banner-title">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span>Все тесты пройдены — можно отправлять в LMS</span>
+      </div>
+      <p class="lms-banner-desc">Отличная работа! Скопируй проверенный код и сдай его в LMS.</p>
+      <div class="lms-banner-actions">
+        <button type="button" class="btn-lms-copy" id="btn-copy-lms">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span id="copy-lms-label">Скопировать код для LMS</span>
+        </button>
+        <button type="button" class="btn-lms-next" id="btn-next-task">
+          <span id="next-task-label">Следующая задача</span>
+          <svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script defer src="js/tasks.js"></script>
+<script defer src="js/engine.js"></script>
+<script defer src="js/stage.js"></script>
+<script defer src="js/app.js"></script>
+</body>
+</html>
