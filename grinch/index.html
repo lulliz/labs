@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Гринч взломал Новый год! — Новогодний кибер-квест</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-system-status="alert">
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Бесшовная полностью видимая новогодняя гирлянда (1:1 CSS px через SVG pattern) -->
+  <div class="garland-bar" aria-hidden="true">
+    <svg class="garland-svg" width="100%" height="74" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="garland-tile" width="320" height="74" patternUnits="userSpaceOnUse">
+          <!-- Хвойная дуга -->
+          <path d="M0 10 Q80 40 160 12 Q240 40 320 10" fill="none" stroke="#185d38" stroke-width="7" stroke-linecap="round"/>
+          <path d="M0 13 Q80 43 160 15 Q240 43 320 13" fill="none" stroke="#2c8a56" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round"/>
+          <!-- Хвойные лапки -->
+          <path d="M40 24 L32 34 M48 26 L54 36 M120 24 L112 34 M200 24 L192 34 M276 24 L284 35" stroke="#1e7446" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Огоньки на ветке -->
+          <circle cx="42" cy="24" r="5" class="garland-bulb-alert"/>
+          <circle cx="118" cy="25" r="5" fill="#2a7db0"/>
+          <circle cx="202" cy="25" r="5" fill="#e6a825"/>
+          <circle cx="278" cy="24" r="5" class="garland-bulb-alert"/>
+          <!-- Подвесные шары с полным запасом высоты (видны целиком) -->
+          <g class="garland-ornament">
+            <line x1="80" y1="26" x2="80" y2="44" stroke="#9e660c" stroke-width="1.6"/>
+            <rect x="76" y="42" width="8" height="4" rx="1.5" fill="#b57610"/>
+            <circle cx="80" cy="54" r="9.5" fill="#e6a825" stroke="#9e660c" stroke-width="1.6"/>
+            <circle cx="77" cy="51" r="2.4" fill="rgba(255,255,255,0.55)"/>
+          </g>
+          <g class="garland-ornament delay-1">
+            <line x1="240" y1="26" x2="240" y2="44" stroke="#8f1e1e" stroke-width="1.6"/>
+            <rect x="236" y="42" width="8" height="4" rx="1.5" fill="#b57610"/>
+            <circle cx="240" cy="54" r="9.5" class="garland-bulb-alert" stroke="#8f1e1e" stroke-width="1.6"/>
+            <circle cx="237" cy="51" r="2.4" fill="rgba(255,255,255,0.48)"/>
+          </g>
+          <!-- Маленькая золотая звёздочка в узле -->
+          <polygon points="160,6 162.4,11.6 168.5,12.2 163.8,16.2 165.2,22 160,18.9 154.8,22 156.2,16.2 151.5,12.2 157.6,11.6" fill="#f2b82b" stroke="#a66d0c" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="74" fill="url(#garland-tile)"/>
+    </svg>
+  </div>
+
+  <div class="app-shell">
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ (HUD) -->
+    <header id="hud" class="hud hidden" aria-label="Панель статуса миссии">
+      <div class="hud-top">
+        <div class="hud-status-group">
+          <div class="status-tag" id="hud-status-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="hud-status-text">ТРЕВОГА / ВЗЛОМ</span>
+          </div>
+          <div class="hud-metrics">
+            <span class="metric-chip gold" title="Набранные очки">
+              <span id="hud-icon-star" aria-hidden="true"></span>
+              <span><span id="hud-score">0</span> / 1&nbsp;400</span>
+            </span>
+            <span class="metric-chip" title="Время миссии">
+              <span id="hud-icon-clock" aria-hidden="true"></span>
+              <span id="hud-timer">00:00</span>
+            </span>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button type="button" class="icon-btn" id="btn-hud-map" title="Карта мира"></button>
+          <button type="button" class="icon-btn" id="btn-hud-sound" aria-pressed="true" title="Включить или выключить звук"></button>
+          <button type="button" class="icon-btn" id="btn-hud-reset" title="Начать игру заново"></button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span id="hud-stage-label">Карта долины Деда Мороза</span>
+            <span id="hud-progress-text">0 из 12 заданий</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="hud-progress-bar">
+            <div class="progress-fill" id="hud-progress-fill"></div>
+          </div>
+        </div>
+        <div class="code-slots" aria-label="Секретный код из 8 цифр">
+          <span class="code-slots-label">Код:</span>
+          <div class="code-slot" id="slot-0" aria-label="Первая пара цифр кода"></div>
+          <div class="code-slot" id="slot-1" aria-label="Вторая пара цифр кода"></div>
+          <div class="code-slot" id="slot-2" aria-label="Третья пара цифр кода"></div>
+          <div class="code-slot" id="slot-3" aria-label="Четвёртая пара цифр кода"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ОСНОВНАЯ ОБЛАСТЬ ЭКРАНОВ -->
+    <main id="screen-root" class="quest-board" aria-live="polite"></main>
+  </div>
+
+  <!-- НЕБЛОКИРУЮЩЕЕ УВЕДОМЛЕНИЕ ОТ ГРИНЧА -->
+  <aside id="grinch-toast" class="grinch-toast hidden" role="status" aria-live="polite">
+    <div id="grinch-toast-avatar" class="grinch-toast-avatar"></div>
+    <div class="grinch-toast-body">
+      <div class="grinch-toast-name">Гринч</div>
+      <div id="grinch-toast-text"></div>
+    </div>
+    <button type="button" class="grinch-toast-close" id="btn-close-toast" aria-label="Закрыть реплику Гринча"></button>
+  </aside>
+
+  <!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ СБРОСА -->
+  <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-dialog">
+      <h3 id="reset-modal-title" class="modal-title">Начать миссию заново?</h3>
+      <p class="modal-text">Текущий прогресс, очки, подсказки и открытые символы кода будут сброшены.</p>
+      <div class="btn-row btn-row-end">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-reset">Отмена</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-reset">Сбросить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
